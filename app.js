@@ -1,0 +1,57 @@
+(function(){
+var root=document.documentElement,q=new URLSearchParams(location.search);
+var calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(q.has('shot'))root.classList.add('shot');
+
+// появление блоков
+var rv=document.querySelectorAll('.rv');
+if('IntersectionObserver'in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});rv.forEach(function(e){io.observe(e)})}
+else rv.forEach(function(e){e.classList.add('in')});
+
+// шапка
+var top=document.querySelector('.top'),down=document.querySelector('.down'),endH=document.querySelector('#contact h2'),btns=[].slice.call(document.querySelectorAll('main .btn,#open,.eds button'));
+function onScroll(){top.classList.toggle('solid',scrollY>40);if(!down)return;
+  // над кнопкой стрелка уступает место, у «Стежте за новинами» исчезает совсем
+  var d=down.getBoundingClientRect(),over=scrollY>24&&btns.some(function(x){var r=x.getBoundingClientRect();return r.bottom>d.top-22&&r.top<innerHeight&&r.right>d.left-6&&r.left<d.right+6});
+  down.classList.toggle('mid',scrollY>24);down.classList.toggle('off',over||endH.getBoundingClientRect().top<innerHeight-30)}
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+// стрелка вниз: видна, пока не показалось «Стежте за новинами», нажатие ведёт к следующему блоку
+if(down)down.addEventListener('click',function(e){var n=[].slice.call(document.querySelectorAll('main>section')).filter(function(x){return x.getBoundingClientRect().top>parseFloat(getComputedStyle(x).scrollMarginTop||0)+40})[0];if(n){e.preventDefault();n.scrollIntoView()}});
+addEventListener('resize',onScroll);
+
+// «Где купить»: кнопки языков показывают только выбранное издание
+var tabs=[].slice.call(document.querySelectorAll('.eds button')),eds=tabs.map(function(t){return document.getElementById(t.getAttribute('aria-controls'))});
+function pick(i,sw){tabs.forEach(function(t,k){t.setAttribute('aria-selected',k===i);t.tabIndex=k===i?0:-1;eds[k].hidden=k!==i;if(sw){eds[k].classList.add('in');eds[k].classList.toggle('sw',k===i&&!calm)}});if(sw)onScroll()}
+tabs.forEach(function(t,i){eds[i].setAttribute('role','tabpanel');eds[i].setAttribute('aria-labelledby',t.id);t.addEventListener('click',function(){pick(i,true)});
+  t.addEventListener('keydown',function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();var n=(i+d+tabs.length)%tabs.length;pick(n,true);tabs[n].focus()})});
+if(tabs.length)pick(0);
+
+// 3D-книга
+var stage=document.getElementById('stage'),b=document.getElementById('b3d'),btn=document.getElementById('open'),sheen=b&&b.querySelector('.sheen');
+if(!stage)return;
+var BX=4,BY=30,x=BX,y=BY,tx=BX,ty=BY,sx=0,tsx=0,sc=1,tsc=1,drag=null,moved=0,opened=false,seen=false,raf=0,hover=matchMedia('(hover:hover) and (pointer:fine)').matches;
+function small(){return innerWidth<=760}
+function paint(){b.style.transform='translateX('+sx.toFixed(2)+'%) scale('+sc.toFixed(3)+') rotateX('+x.toFixed(2)+'deg) rotateY('+y.toFixed(2)+'deg)';sheen.style.setProperty('--sh',(50+y*1.1).toFixed(1)+'%')}
+function tick(){raf=0;var k=calm?1:.09;x+=(tx-x)*k;y+=(ty-y)*k;sx+=(tsx-sx)*k;sc+=(tsc-sc)*k;paint();
+  if(seen&&(Math.abs(tx-x)+Math.abs(ty-y)+Math.abs(tsx-sx)+Math.abs(tsc-sc)*50>.03))kick()}
+function kick(){if(!raf)raf=requestAnimationFrame(tick)}
+function rest(){tx=opened?6:BX;ty=opened?-4:BY;var o=opened&&!small();tsc=o?Math.min(.92,(stage.clientWidth+innerWidth*.05)/(b.offsetWidth*2.12)):1;tsx=o?50*tsc-3:0;kick()}
+function toggle(){opened=!opened;y=((y+180)%360+360)%360-180;b.classList.toggle('open',opened);btn.setAttribute('aria-pressed',opened);btn.textContent=opened?btn.dataset.close:btn.dataset.open;rest()}
+btn.addEventListener('click',toggle);
+stage.addEventListener('pointerdown',function(e){if(e.button)return;drag={x:e.clientX,y:e.clientY,ty:ty,tx:tx};moved=0;stage.classList.add('drag')});
+addEventListener('pointermove',function(e){
+  if(drag){var dx=e.clientX-drag.x;moved=Math.max(moved,Math.abs(dx),Math.abs(e.clientY-drag.y));if(!opened){ty=drag.ty+dx*.55;if(e.pointerType==='mouse')tx=Math.max(-25,Math.min(25,drag.tx-(e.clientY-drag.y)*.15))}kick();return}
+  if(!hover||!seen||calm)return;var r=stage.getBoundingClientRect(),nx=(e.clientX-r.left-r.width/2)/innerWidth,ny=(e.clientY-r.top-r.height/2)/innerHeight;
+  var base=opened?-4:BY+Math.round((ty-BY)/360)*360;if(!opened&&Math.abs(ty-base)>60)return;
+  ty=base+nx*(opened?10:44);tx=(opened?6:BX)-ny*14;kick()},{passive:true});
+function end(e){if(!drag)return;drag=null;stage.classList.remove('drag');if(e.type==='pointerup'&&moved<7&&stage.contains(e.target))toggle()}
+addEventListener('pointerup',end);addEventListener('pointercancel',end);
+// на телефоне книга чуть поворачивается вместе с прокруткой
+if(!hover&&!calm)addEventListener('scroll',function(){if(!seen||opened||drag||Math.abs(ty-BY)>45)return;var r=stage.getBoundingClientRect(),p=(r.top+r.height/2)/innerHeight-.5;ty=BY-p*38;kick()},{passive:true});
+addEventListener('resize',rest);
+new IntersectionObserver(function(es){seen=es[0].isIntersecting;if(seen)kick()}).observe(stage);
+if(q.has('shot')&&q.has('book')){x=5;y=30;tx=5;ty=30}
+window.bookPose=function(){return{x:x,y:y,sx:sx,sc:sc,opened:opened}};
+paint();
+})();

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://vakuliakbooks.github.io/sitemap.xml
