@@ -13,6 +13,8 @@ var top=document.querySelector('.top'),down=document.querySelector('.down'),endH
 function onScroll(){top.classList.toggle('solid',scrollY>40);if(!down)return;
   // над кнопкой стрелка уступает место, у «Стежте за новинами» исчезает совсем
   var d=down.getBoundingClientRect(),over=scrollY>24&&btns.some(function(x){var r=x.getBoundingClientRect();return r.bottom>d.top-22&&r.top<innerHeight&&r.right>d.left-6&&r.left<d.right+6});
+  // список магазинов стрелка и затемнение под ней не закрывают
+  var L=document.querySelector('.ed:not([hidden])'),l=L&&L.getBoundingClientRect();if(l&&l.top<innerHeight&&l.bottom>innerHeight-84)over=true;
   down.classList.toggle('mid',scrollY>24);down.classList.toggle('off',over||endH.getBoundingClientRect().top<innerHeight-30)}
 addEventListener('scroll',onScroll,{passive:true});onScroll();
 
