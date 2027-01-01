@@ -29,12 +29,12 @@ function loop(now){raf=0;var dt=Math.min(.05,(now-last)/1000);last=now;sg.setTra
 function mouse(x,y){var n=performance.now(),d=Math.max(8,n-M.t);if(n-M.t<200){M.vx=(x-M.x)/d*1000;M.vy=(y-M.y)/d*1000}else M.vx=M.vy=0;M.x=x;M.y=y;M.t=n}
 if(!calm){addEventListener('pointermove',function(e){if(e.pointerType==='mouse')mouse(e.clientX,e.clientY)},{passive:true});addEventListener('resize',function(){fit();if(fl.length)rects()})}
 // из книги в библиотеке: слева, справа и снизу обложки. Летят, пока мышь на книге, и ещё 3 секунды после
-var src=null,st=0,off=0,cnt=0;
+var src=null,st=0,off=0,cnt=0,thick=false;   // thick: нажали пальцем, семена идут густо прямо с обложки
 function emit(){st=0;if(!src)return;var r=src.getBoundingClientRect(),i=cnt++,s=i%3,x,y,d,vx,vy;if(!document.hidden&&r.bottom>0&&r.top<innerHeight){
-  if(s===0){x=r.left;y=r.top+r.height*R(.35,.95);d=-1;vx=-R(30,70);vy=R(-26,14)}else if(s===1){x=r.right;y=r.top+r.height*R(.35,.95);d=1;vx=R(30,70);vy=R(-26,14)}else{x=r.left+r.width*R(.1,.9);y=r.bottom;d=Math.random()<.4?-1:1;vx=R(-20,20);vy=R(20,46)}
-  add(x+scrollX,y+scrollY,vx,vy,R(22,touch?30:38),d,Math.random()<.55)}
-  st=setTimeout(emit,(cnt<12?R(120,260):R(230,430))*(touch?1.5:1))}
-window.seedsOn=function(el,wait){if(calm)return;clearTimeout(off);off=0;if(src)return;src=el;cnt=0;clearTimeout(st);st=setTimeout(emit,wait)};
+  if(thick){x=r.left+r.width*R(.12,.95);y=r.top+r.height*R(.35,.92);d=i%4?1:-1;vx=d*R(30,120);vy=-R(40,150)}else if(s===0){x=r.left;y=r.top+r.height*R(.35,.95);d=-1;vx=-R(30,70);vy=R(-26,14)}else if(s===1){x=r.right;y=r.top+r.height*R(.35,.95);d=1;vx=R(30,70);vy=R(-26,14)}else{x=r.left+r.width*R(.1,.9);y=r.bottom;d=Math.random()<.4?-1:1;vx=R(-20,20);vy=R(20,46)}
+  add(x+scrollX,y+scrollY,vx,vy,thick?R(26,38):R(22,touch?30:38),d,Math.random()<.55)}
+  st=setTimeout(emit,thick?R(55,95):(cnt<12?R(120,260):R(230,430))*(touch?1.5:1))}
+window.seedsOn=function(el,wait,tap){if(calm)return;thick=!!tap;clearTimeout(off);off=0;if(src)return;src=el;cnt=0;clearTimeout(st);st=setTimeout(emit,wait)};
 window.seedsOff=function(){if(!src||off)return;off=setTimeout(function(){src=null;off=0;clearTimeout(st);st=0},3000)};
 
 /* ---------- растения ---------- */

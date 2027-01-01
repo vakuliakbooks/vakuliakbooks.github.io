@@ -2,8 +2,18 @@
 (function(){
 var calm=matchMedia('(prefers-reduced-motion:reduce)').matches,D=Math.min(devicePixelRatio||1,2);
 function R(a,b){return a+Math.random()*(b-a)}
-function on(card,start,end){var t=0;card.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse')start()});card.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse')end()});
-  card.addEventListener('click',function(e){if(e.pointerType&&e.pointerType!=='mouse'){e.preventDefault();card.classList.add('lit');start();clearTimeout(t);t=setTimeout(function(){card.classList.remove('lit');end()},5200)}});
+/* Палец на обложке или названии: анимация, через HOP мс плавный переход к покупке (адрес берётся из href обложки; нет адреса, остаётся только анимация) */
+var HOP=2000;   // птицы сразу, через .45 с семена, они идут 1,5 с, и переход
+function hop(h){if(h.charAt(0)!=='#'){location.href=h;return}var s=document.querySelector(h);if(!s)return;if(location.hash!==h)history.pushState(null,'',h);s.scrollIntoView({behavior:'smooth',block:'start'})}
+function on(card,start,end){var t=0,j=0,pt='',title=card.id&&card.parentNode.querySelector('h3');
+  function touch(e){return e.detail!==0&&(e.pointerType||pt||'mouse')!=='mouse'}   // старые iPhone не сообщают pointerType в click
+  function tap(e){if(!touch(e))return;var h=card.getAttribute('href');
+    if(h&&(calm||card.getBoundingClientRect().bottom<innerHeight*.2))return;       // обложки не видно или «уменьшить движение»: обычная ссылка, сразу
+    e.preventDefault();if(j)return;card.classList.add('lit');start(true);clearTimeout(t);
+    if(h){var y=scrollY;j=setTimeout(function(){j=0;stop();if(Math.abs(scrollY-y)<120)hop(h)},HOP)}else t=setTimeout(stop,5200)}
+  function stop(){card.classList.remove('lit');end()}
+  [card,title].forEach(function(el){if(el){el.addEventListener('pointerdown',function(e){pt=e.pointerType});el.addEventListener('click',tap)}});
+  card.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse')start()});card.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse')end()});
   card.addEventListener('focus',function(){if(card.matches(':focus-visible'))start()});card.addEventListener('blur',end)}
 /* ---------- птицы ---------- */
 var cov=document.getElementById('birds');
@@ -49,7 +59,7 @@ if(cov&&!calm){
     if(flock.length)raf=requestAnimationFrame(loop);else{fly.remove();fly=null}}
   function S(x,a,b){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)}
   // сначала птицы, за ними семена; если птицы ещё не вернулись, семена летят сразу
-  on(cov,function(){var b=gone;go();if(window.seedsOn)seedsOn(cov,b?250:1900)},function(){if(window.seedsOff)seedsOff()});if('ResizeObserver'in window)new ResizeObserver(psize).observe(cov);addEventListener('resize',fit);psize()}
+  on(cov,function(tap){var b=gone;go();if(window.seedsOn)seedsOn(cov,tap===true?(b?60:450):b?250:1900,tap===true)},function(){if(window.seedsOff)seedsOff()});if('ResizeObserver'in window)new ResizeObserver(psize).observe(cov);addEventListener('resize',fit);psize()}
 /* ---------- неон ---------- */
 var neo=document.getElementById('neon');
 if(neo){var nc=document.createElement('canvas'),ng,mask=new Image(),act=0,go2=false,nr=0,nl=0,nt=0,W=360,H=576,tmp,tg,paths=[],pul=[];nc.width=W;nc.height=H;nc.className='neon-c';neo.appendChild(nc);ng=nc.getContext('2d');tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;tg=tmp.getContext('2d');mask.src=neo.dataset.mask;
