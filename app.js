@@ -16,7 +16,7 @@ function onScroll(){top.classList.toggle('solid',scrollY>40);if(!down)return;
   // список магазинов стрелка и затемнение под ней не закрывают
   var L=document.querySelector('.pane:not([hidden]) .ed:not([hidden]),.pane:not([hidden]) .vols'),l=L&&L.getBoundingClientRect();if(l&&l.top<innerHeight&&l.bottom>innerHeight-84)over=true;
   down.classList.toggle('mid',scrollY>24);down.classList.toggle('off',over||endH.getBoundingClientRect().top<innerHeight-30)}
-addEventListener('scroll',onScroll,{passive:true});onScroll();
+var sr=0;addEventListener('scroll',function(){if(!sr)sr=Q.raf(function(){sr=0;onScroll()})},{passive:true});onScroll();
 
 // стрелка вниз: видна, пока не показалось «Стежте за новинами», нажатие ведёт к следующему блоку
 if(down)down.addEventListener('click',function(e){var n=[].slice.call(document.querySelectorAll('main>section')).filter(function(x){return x.getBoundingClientRect().top>parseFloat(getComputedStyle(x).scrollMarginTop||0)+40})[0];if(n){e.preventDefault();n.scrollIntoView()}});
@@ -32,7 +32,10 @@ if(tabs.length)pick(0)});
 // блок под библиотекой показывает выбранную книгу: #buy (первая), #buy2, #buy3
 var buy=document.getElementById('buy'),panes=[].slice.call(document.querySelectorAll('.pane'));
 function book(h){var i=h==='#buy'?0:panes.map(function(p){return'#'+p.id}).indexOf(h);if(i<0)return false;panes.forEach(function(p,k){var was=p.hidden;p.hidden=k!==i;p.classList.toggle('sw',k===i&&was&&!calm)});onScroll();return true}
-if(panes.length){if(!book(location.hash))book('#buy');else addEventListener('load',function(){buy.scrollIntoView({behavior:'instant'})});
+if(panes.length){if(!book(location.hash))book('#buy');else{   // открыли сразу по ссылке на книгу: встаём на место без плавной прокрутки, и ещё раз, когда готовы шрифты
+  root.style.scrollBehavior='auto';var hand=false,at0=function(){if(!hand)buy.scrollIntoView({behavior:'instant'})};
+  ['wheel','touchstart','keydown','pointerdown'].forEach(function(n){addEventListener(n,function(){hand=true},{once:true,passive:true})});
+  addEventListener('load',function(){at0();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(at0);setTimeout(function(){at0();root.style.scrollBehavior=''},350)})}
   window.showBook=function(h){if(!book(h))return false;if(location.hash!==h)history.pushState(null,'',h);buy.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});return true};
   document.addEventListener('click',function(e){if(e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey)return;var a=e.target.closest&&e.target.closest('a[href^="#buy"]');if(a&&showBook(a.getAttribute('href')))e.preventDefault()});
   addEventListener('popstate',function(){book(location.hash)})}
@@ -43,9 +46,9 @@ if(!stage)return;
 var BX=4,BY=30,x=BX,y=BY,tx=BX,ty=BY,sx=0,tsx=0,sc=1,tsc=1,drag=null,moved=0,opened=false,seen=false,raf=0,hover=matchMedia('(hover:hover) and (pointer:fine)').matches;
 function small(){return innerWidth<=760}
 function paint(){b.style.transform='translateX('+sx.toFixed(2)+'%) scale('+sc.toFixed(3)+') rotateX('+x.toFixed(2)+'deg) rotateY('+y.toFixed(2)+'deg)';sheen.style.setProperty('--sh',(50+y*1.1).toFixed(1)+'%')}
-function tick(){raf=0;var k=calm?1:.09;x+=(tx-x)*k;y+=(ty-y)*k;sx+=(tsx-sx)*k;sc+=(tsc-sc)*k;paint();
+function tick(now){raf=0;var k=calm?1:1-Math.pow(.91,Math.min(90,Math.max(4,now-tl))/16.7);tl=now;x+=(tx-x)*k;y+=(ty-y)*k;sx+=(tsx-sx)*k;sc+=(tsc-sc)*k;paint();
   if(seen&&(Math.abs(tx-x)+Math.abs(ty-y)+Math.abs(tsx-sx)+Math.abs(tsc-sc)*50>.03))kick()}
-function kick(){if(!raf)raf=requestAnimationFrame(tick)}
+var tl=0;function kick(){if(!raf){if(performance.now()-tl>120)tl=performance.now()-8;raf=Q.raf(tick)}}
 function rest(){tx=opened?6:BX;ty=opened?-4:BY;var o=opened&&!small();tsc=o?Math.min(.92,(stage.clientWidth+innerWidth*.05)/(b.offsetWidth*2.12)):1;tsx=o?50*tsc-3:0;kick()}
 function toggle(){opened=!opened;y=((y+180)%360+360)%360-180;b.classList.toggle('open',opened);btn.setAttribute('aria-pressed',opened);btn.textContent=opened?btn.dataset.close:btn.dataset.open;rest()}
 btn.addEventListener('click',toggle);
@@ -62,6 +65,7 @@ if(!hover&&!calm)addEventListener('scroll',function(){if(!seen||opened||drag||Ma
 addEventListener('resize',rest);
 new IntersectionObserver(function(es){seen=es[0].isIntersecting;if(seen)kick()}).observe(stage);
 if(q.has('shot')&&q.has('book')){x=5;y=30;tx=5;ty=30}
+Q.after(function(){root.classList.add('pics')});   // картинки 3D-книги ждут главную
 window.bookPose=function(){return{x:x,y:y,sx:sx,sc:sc,opened:opened}};
 paint();
 })();

@@ -9,25 +9,38 @@
 <link rel="preload" as="image" href="img/dn-seed.webp" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap">
-<link rel="stylesheet" href="style.css?v=e1907a97">
+<link rel="stylesheet" href="style.css?v=261dd6e1">
 <script>document.documentElement.classList.add('js');
-/* Адаптивное качество: 2 полное, 1 облегчённое, 0 самое лёгкое. Начальный уровень по памяти, ядрам, экономии данных и батарее,
+/* Адаптивное качество: 2 полное, 1 облегчённое, 0 самое лёгкое. Начальный уровень по памяти, ядрам, скорости, экономии данных и батарее,
    потом сайт сам меряет плавность и при рывках спускается на ступень. Проверка вручную: ?q=0, ?q=1, ?q=2 */
 (function(){
-var n=navigator,c=n.connection||{},m=n.deviceMemory,k=n.hardwareConcurrency,root=document.documentElement,fix=new URLSearchParams(location.search).get('q'),L=[],lt=0,N=0,sum=0,bad=0,ready=performance.now()+2500,lv=2;
+var n=navigator,c=n.connection||{},m=n.deviceMemory,k=n.hardwareConcurrency,root=document.documentElement,fix=new URLSearchParams(location.search).get('q'),L=[],N=0,sum=0,bad=0,from=0,ready=performance.now()+2500,lv=2;
+// короткая проба скорости: лучшая из трёх, чтобы случайная заминка не понизила уровень
+function speed(){var b=1e9,s=0;for(var r=0;r<3;r++){var t=performance.now();for(var i=1;i<90000;i++)s+=Math.sqrt(i*1.7)%3;b=Math.min(b,performance.now()-t)}return s?b:b}
 if(m&&m<=2||k===1)lv=0;else if(k&&k<=2||m&&m<=4&&k&&k<=4||c.saveData)lv=1;
 function mem(v){try{if(v===undefined)return sessionStorage.getItem('q');sessionStorage.setItem('q',v)}catch(e){}return null}
-var old=mem();if(old!==null)lv=Math.min(lv,+old);fix=/^[012]$/.test(fix||'')?+fix:null;if(fix!==null)lv=fix;
+var old=mem();if(old!==null)lv=Math.min(lv,+old);fix=/^[012]$/.test(fix||'')?+fix:null;if(fix!==null)lv=fix;else if(lv){var sp=speed();if(sp>10)lv=0;else if(sp>5.5)lv=1}
 function mark(){root.classList.toggle('q1',lv===1);root.classList.toggle('q0',lv===0)}
 function set(v){if(v>=lv||fix!==null)return;lv=Q.lv=v;mem(v);mark();L.forEach(function(f){f(v)})}
+/* Общий планировщик кадров: все анимации рисуются в одном кадре, а между кадрами браузер отдыхает.
+   На облегчённых уровнях не чаще 30 раз в секунду, на самом слабом 22. Кому скоро рисовать, рисует заодно с остальными. Q.raf(f,wait): не раньше чем через wait мс */
+var J=[],now2=[],id=0,armed=0,tm=0,inrun=0;
+function gap(){return Q.min?44:lv<2?31:0}
+function shot(){tm=0;armed=1;requestAnimationFrame(run)}
+function plan(){if(armed||!J.length)return;var d=1e12;J.forEach(function(j){d=Math.min(d,j.t)});clearTimeout(tm);tm=0;var w=d-performance.now()-9;if(w>3)tm=setTimeout(shot,w);else shot()}
+function run(now){armed=0;var a=now2=J,due=1e12,near=gap()?gap()*.6:4;J=[];inrun=now;a.forEach(function(j){if(!j.f)return;if(j.t>now+near){J.push(j);return}if(j.t)due=Math.min(due,j.t);try{j.f(now)}catch(e){setTimeout(function(){throw e})}});inrun=0;
+  if(due<1e12)judge(now,now-due);plan()}
+// насколько кадр опоздал против задуманного: на полном уровне это просто длина кадра
+function judge(now,late){if(late>1000||now<ready||document.hidden){N=sum=0;from=now;return}if(!N)from=now;sum+=Math.min(200,Math.max(0,late));N++;if(now-from<900||N<7)return;var a=sum/N,lim=[24,15,26][lv];N=sum=0;
+  if(a<=lim){bad=0;return}var awful=a>lim*2.6;if(!awful&&++bad<2)return;bad=0;ready=now+1500;if(lv)set(awful?0:lv-1);else if(!Q.min&&fix===null){Q.min=true;L.forEach(function(f){f(0)})}}
 var Q=window.Q={lv:lv,min:false,net:c.saveData||/2g|3g/.test(c.effectiveType||'')?'slow':'',
   v:function(a,b,d){return Q.lv===2?a:Q.lv===1?b:d},on:function(f){L.push(f)},
-  cap:function(now,last){return Q.lv<2&&now-last<29},                       // облегчённым уровням хватает 30 кадров
-  after:function(f){if(Q.net&&document.readyState!=='complete')addEventListener('load',f);else f()},   // медленная сеть: сначала страница, потом украшения
-  // вызывается из каждой анимации в каждом кадре: лишних циклов нет, невидимое не меряется
-  tick:function(now){if(now===lt)return;var d=now-lt;lt=now;if(d<=0||d>1000||now<ready||document.hidden){N=sum=0;return}sum+=d;N++;if(sum<900||N<6)return;var a=sum/N;N=sum=0;
-    if(a<=(Q.lv===2?26:Q.lv===1?37:55)){bad=0;return}if(++bad<2)return;bad=0;ready=now+1500;if(Q.lv)set(Q.lv-1);else if(!Q.min&&fix===null){Q.min=true;L.forEach(function(f){f(0)})}}};
+  raf:function(f,wait){J.push({f:f,i:++id,t:inrun?inrun+Math.max(gap(),wait||0):0});if(!inrun)plan();return id},
+  caf:function(i){J.concat(now2).forEach(function(j){if(j.i===i)j.f=null})},
+  // сначала главная картинка, потом украшения; на медленной сети украшения ждут всю страницу
+  after:function(f){var i=document.querySelector('#scene img');if(document.readyState==='complete')f();else if(Q.net)addEventListener('load',f);else if(!i||i.complete)f();else{var d=0,g=function(){if(!d++)f()};i.addEventListener('load',g);i.addEventListener('error',g);addEventListener('load',g)}}};
 mark();addEventListener('load',function(){ready=Math.max(ready,performance.now()+2000)});   // пока страница грузится, рывки не в счёт
+document.addEventListener('visibilitychange',function(){ready=Math.max(ready,performance.now()+1200)});
 if(n.getBattery)n.getBattery().then(function(b){if(!b.charging&&b.level<=.2)set(1)},function(){});
 })();</script>
 <link rel="icon" href="img/icon-64.png"><link rel="apple-touch-icon" href="img/icon-180.png">
@@ -48,7 +61,7 @@ if(n.getBattery)n.getBattery().then(function(b){if(!b.charging&&b.level<=.2)set(
 
 <main id="top">
 <section class="hero">
-  <div class="scene" id="scene"><picture><source media="(max-width:760px),(max-aspect-ratio:1/1)" srcset="img/hero5-ua-m.webp"><img src="img/hero4-ua.webp" alt="Рюкзак і книга «Оминаючи Реальність» на замшілому камені біля затопленого парку" fetchpriority="high"></picture></div>
+  <div class="scene" id="scene"><picture><source media="(max-width:760px) and (min-height:481px),(max-aspect-ratio:1/1)" srcset="img/hero5-ua-m.webp"><img src="img/hero4-ua.webp" alt="Рюкзак і книга «Оминаючи Реальність» на замшілому камені біля затопленого парку" fetchpriority="high"></picture></div>
   <div class="hero-in">
     <p class="eye">Автор · Одеса, Україна</p>
     <h1>Артем Вакуляк</h1>
@@ -103,8 +116,8 @@ if(n.getBattery)n.getBattery().then(function(b){if(!b.charging&&b.level<=.2)set(
       <h2 class="rv">Оминаючи Реальність</h2>
       <p class="lead rv">Одеса вже не та, яку ти пам’ятаєш.</p>
             <div class="eds rv" role="tablist" aria-label="Мова видання"><button type="button" role="tab" id="tab-ed-ua" aria-controls="ed-ua" aria-selected="true" aria-label="Українське видання" title="Українське видання"><span>UA</span></button><button type="button" role="tab" id="tab-ed-en" aria-controls="ed-en" aria-selected="false" aria-label="Англійське видання" title="Англійське видання"><span>EN</span></button></div>
-    <div class="ed rv" id="ed-ua" data-code="UA"><h3>Українське видання</h3><p class="btns"><a class="btn" href="https://www.amazon.com/dp/B0FF3HTCTL" target="_blank" rel="noopener">М’яка обкладинка<small>Amazon</small></a><a class="btn ghost" href="https://www.amazon.com/dp/B0FF3KLK9Q" target="_blank" rel="noopener">Тверда обкладинка<small>Amazon</small></a><a class="btn ghost" href="https://t.me/player_616" target="_blank" rel="noopener">Електронна в автора</a></p><p class="sub">Електронна книга</p><p class="links"><a href="https://samvydav.com.ua/artem-vakuliak/ominaiuci-realnist" target="_blank" rel="noopener">Samvydav</a><a href="https://play.google.com/store/books/details?id=QpuBEQAAQBAJ" target="_blank" rel="noopener">Google Play</a><a href="https://books.apple.com/us/book/id6751974435" target="_blank" rel="noopener">Apple Books</a><a href="https://www.kobo.com/ww/en/ebook/3CAsOWRagTevXFU-ePVs6A" target="_blank" rel="noopener">Kobo</a><a href="https://www.smashwords.com/books/view/1847715" target="_blank" rel="noopener">Smashwords</a><a href="https://www.everand.com/book/911510144/" target="_blank" rel="noopener">Everand</a><a href="https://www.overdrive.com/media/12312558/" target="_blank" rel="noopener">OverDrive</a><a href="https://fable.co/book/x-9798232742836" target="_blank" rel="noopener">Fable</a><a href="https://www.casadellibro.com/ebook---ebook/9798232742836/17452168" target="_blank" rel="noopener">Casa del Libro</a><a href="https://www.bol.com/nl/nl/p/-/9300000239732002/" target="_blank" rel="noopener">bol.com</a><a href="https://24h.pchome.com.tw/books/prod/DJBQ90-D900J7FKQ" target="_blank" rel="noopener">PChome</a></p><p class="sub">Паперова книга</p><p class="links"><a href="https://bookshop.org/book/9798288498213" target="_blank" rel="noopener">Bookshop.org</a><a href="https://blackwells.co.uk/bookshop/search/isbn/9798288498213" target="_blank" rel="noopener">Blackwell’s</a><a href="https://www.bol.com/nl/nl/p/-/9300000234128725/" target="_blank" rel="noopener">bol.com</a><a href="https://www.magersandquinn.com/product/10541052104810531040107010631048-1056104510401051106810531030105710581068/28109458" target="_blank" rel="noopener">Magers &amp; Quinn</a></p></div>
-    <div class="ed rv" id="ed-en" data-code="EN"><h3>Англійське видання</h3><p class="btns"><a class="btn" href="https://www.amazon.com/dp/B0HWN4Z3LM" target="_blank" rel="noopener">Kindle<small>Amazon</small></a><a class="btn ghost" href="https://www.amazon.com/dp/B0HWMFYGN8" target="_blank" rel="noopener">М’яка обкладинка<small>Amazon</small></a><a class="btn ghost" href="https://www.amazon.com/dp/B0HWMZ4CKY" target="_blank" rel="noopener">Тверда обкладинка<small>Amazon</small></a></p></div>
+    <div class="ed rv" id="ed-ua" data-code="UA"><h3>Українське видання</h3><p class="btns"><a class="btn" href="https://www.amazon.com/dp/B0FF3HTCTL" target="_blank" rel="noopener">М’яка обкладинка <small>Amazon</small></a><a class="btn ghost" href="https://www.amazon.com/dp/B0FF3KLK9Q" target="_blank" rel="noopener">Тверда обкладинка <small>Amazon</small></a><a class="btn ghost" href="https://t.me/player_616" target="_blank" rel="noopener">Електронна в автора</a></p><p class="sub">Електронна книга</p><p class="links"><a href="https://samvydav.com.ua/artem-vakuliak/ominaiuci-realnist" target="_blank" rel="noopener">Samvydav</a><a href="https://play.google.com/store/books/details?id=QpuBEQAAQBAJ" target="_blank" rel="noopener">Google Play</a><a href="https://books.apple.com/us/book/id6751974435" target="_blank" rel="noopener">Apple Books</a><a href="https://www.kobo.com/ww/en/ebook/3CAsOWRagTevXFU-ePVs6A" target="_blank" rel="noopener">Kobo</a><a href="https://www.smashwords.com/books/view/1847715" target="_blank" rel="noopener">Smashwords</a><a href="https://www.everand.com/book/911510144/" target="_blank" rel="noopener">Everand</a><a href="https://www.overdrive.com/media/12312558/" target="_blank" rel="noopener">OverDrive</a><a href="https://fable.co/book/x-9798232742836" target="_blank" rel="noopener">Fable</a><a href="https://www.casadellibro.com/ebook---ebook/9798232742836/17452168" target="_blank" rel="noopener">Casa del Libro</a><a href="https://www.bol.com/nl/nl/p/-/9300000239732002/" target="_blank" rel="noopener">bol.com</a><a href="https://24h.pchome.com.tw/books/prod/DJBQ90-D900J7FKQ" target="_blank" rel="noopener">PChome</a></p><p class="sub">Паперова книга</p><p class="links"><a href="https://bookshop.org/book/9798288498213" target="_blank" rel="noopener">Bookshop.org</a><a href="https://blackwells.co.uk/bookshop/search/isbn/9798288498213" target="_blank" rel="noopener">Blackwell’s</a><a href="https://www.bol.com/nl/nl/p/-/9300000234128725/" target="_blank" rel="noopener">bol.com</a><a href="https://www.magersandquinn.com/product/10541052104810531040107010631048-1056104510401051106810531030105710581068/28109458" target="_blank" rel="noopener">Magers &amp; Quinn</a></p></div>
+    <div class="ed rv" id="ed-en" data-code="EN"><h3>Англійське видання</h3><p class="btns"><a class="btn" href="https://www.amazon.com/dp/B0HWN4Z3LM" target="_blank" rel="noopener">Kindle <small>Amazon</small></a><a class="btn ghost" href="https://www.amazon.com/dp/B0HWMFYGN8" target="_blank" rel="noopener">М’яка обкладинка <small>Amazon</small></a><a class="btn ghost" href="https://www.amazon.com/dp/B0HWMZ4CKY" target="_blank" rel="noopener">Тверда обкладинка <small>Amazon</small></a></p></div>
       <p class="note rv">Готуються видання іншими мовами.<br>Перед замовленням перевірте країну в налаштуваннях Amazon.</p>
     </div>
   </div>
@@ -122,7 +135,7 @@ if(n.getBattery)n.getBattery().then(function(b){if(!b.charging&&b.level<=.2)set(
     <img class="rv" src="img/book3-ua.webp" srcset="img/book3-ua-s.webp 480w, img/book3-ua.webp 900w" sizes="(max-width:760px) 84px, 25vw" alt="The Book of the Last Days" loading="lazy" width="900" height="1440">
     <div>
       <h2 class="rv">The Book of the Last Days</h2>
-    <div class="ed rv" id="ed3-en" data-code="EN"><h3>Англійське видання</h3><p class="btns"><a class="btn" href="https://www.amazon.com/dp/B0HYG2LQNL" target="_blank" rel="noopener">Том 1<small>М’яка обкладинка<i> · </i>Amazon</small></a><span class="btn ghost off">Том 2<small>М’яка обкладинка<i> · </i>Незабаром</small></span></p></div>
+    <div class="ed rv" id="ed3-en" data-code="EN"><h3>Англійське видання</h3><p class="btns"><a class="btn" href="https://www.amazon.com/dp/B0HYG2LQNL" target="_blank" rel="noopener">Том 1 <small>М’яка обкладинка<i> · </i>Amazon</small></a><span class="btn ghost off">Том 2 <small>М’яка обкладинка<i> · </i>Незабаром</small></span></p></div>
       <div class="about-b rv"><p class="lead">Світла немає. Крани сухі. Телефон мовчить, крамниці порожні, і лікар не прийде. Що тепер? А за тиждень? А за рік?</p><p>Це перший із двох кольорових томів. Він про те, як вижити й захистити тих, кого любиш: від перших хвилин надзвичайної ситуації до місяців без крамниць, електрики та лікарні. Усе пояснено простою мовою, крок за кроком.</p><h3>У першому томі</h3><ul><li>перші години й дні: що робити й у якому порядку;</li><li>вогонь, печі, укриття, теплий дім і ремонт;</li><li>як знаходити, очищувати й зберігати воду, колодязі, помпи та фільтри;</li><li>запаси їжі, риболовля, полювання, город, худоба, зберігання їжі без холодильника;</li><li>дикі рослини й гриби та їхні отруйні двійники, а також 80 лікарських трав, у кольорі;</li><li>перша допомога, тривожні ознаки тяжких хвороб, догляд за хворими без лікарні.</li></ul><p>У другому томі далі: гігієна, інструменти, транспорт, електрика, підручні матеріали, стихійні лиха та радіо.</p></div>
       <p class="note rv">Усю інформацію зібрано з відкритих джерел і подано лише для ознайомлення. Книга не замінює лікаря, інженера чи практичного навчання. Автор не гарантує результату й не несе відповідальності за використання описаних методів. Рішення завжди за читачем.</p>
     </div>
@@ -151,9 +164,9 @@ if(n.getBattery)n.getBattery().then(function(b){if(!b.charging&&b.level<=.2)set(
 </main>
 <footer><span>© 2027 Артем Вакуляк</span><a class="to-top" href="#top">Нагору<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/></svg></a></footer>
 
-<script src="app.js?v=7e2e0122"></script><script src="scene.js?v=d5a4751a"></script><script src="ivy.js?v=897a3c58"></script><script src="dandelion.js?v=ea4ece18"></script>
-<script src="library.js?v=15f9bc62"></script><script src="ivy-foot.js?v=0b7b6ec8"></script>
+<script src="app.js?v=3f97a34e"></script><script src="scene.js?v=23c7ccd6"></script><script src="ivy.js?v=7248609c"></script><script src="dandelion.js?v=2ca14053"></script>
+<script src="library.js?v=27a18c2e"></script><script src="ivy-foot.js?v=58498069"></script>
 <script>/* зимний снег: с 30 января 2027 не грузится совсем; ?snow=1 показать, ?snow=0 убрать */
-(function(){var s=new URLSearchParams(location.search).get('snow'),d=new Date();if(s==='1'||s!=='0'&&d>=new Date(2026,11,1)&&d<new Date(2027,0,30)){var e=document.createElement('script');e.src="snow.js?v=0c30ef16";document.body.appendChild(e)}})()</script>
+(function(){var s=new URLSearchParams(location.search).get('snow'),d=new Date();if(s==='1'||s!=='0'&&d>=new Date(2026,11,1)&&d<new Date(2027,0,30)){var e=document.createElement('script');e.src="snow.js?v=e0a68cc0";document.body.appendChild(e)}})()</script>
 </body>
 </html>

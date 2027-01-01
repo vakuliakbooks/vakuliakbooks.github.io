@@ -179,7 +179,7 @@ body,td,.steps li::before,.shelf h3,.about p{font-variant-numeric:lining-nums}.s
 .cov::before{content:"";position:absolute;z-index:-1;inset:-5% -7%;border-radius:12px;background:radial-gradient(closest-side,#dfe9f0 55%,transparent);filter:blur(24px);opacity:0;transition:opacity .9s}
 .cov.lit::before,.cov:focus-visible::before{opacity:.26}@media(hover:hover){.cov:hover::before{opacity:.26}}
 .cov canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.neon-c{mix-blend-mode:screen}
-.sky{position:fixed;inset:0;width:100vw;height:100vh;z-index:30;pointer-events:none}
+.sky{position:fixed;left:0;top:0;width:100%;height:100vh;z-index:30;pointer-events:none}
 /* плющ внизу страницы */
 .ivy-foot{position:absolute;left:0;width:100%;pointer-events:none;z-index:0}.ivy-foot canvas{display:block;width:100%;height:100%}.contact>:not(.ivy-foot){position:relative;z-index:1}
 /* ссылка «Нагору» */
@@ -203,7 +203,7 @@ body>footer .to-top{display:inline-flex;align-items:center;gap:8px;min-height:44
 @media(max-width:760px){.down{bottom:6px}.down::before{height:72px}}
 /* одуванчики и летящие семена */
 .scene .dan{opacity:0;transition:opacity .8s;pointer-events:none}.scene .fara{inset:auto;opacity:0;clip-path:none;pointer-events:none}.scene .dan.on,.scene .fara.on{opacity:1}
-.seeds{position:fixed;inset:0;width:100vw;height:100vh;z-index:15;pointer-events:none}
+.seeds{position:fixed;left:0;top:0;width:100%;height:100vh;z-index:15;pointer-events:none}
 /* свой курсор: tools/cursor.py */
 @media(pointer:fine){html{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 2v18.600l4.900-4.500 3.300 7.300 3.500-1.600-3.200-7.100 6.700-.4z' fill='%23eef1ef' stroke='%230a0c0b' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M3.900 4.200v14.300l4.200-3.900z' fill='%239fb0a8'/%3E%3C/svg%3E") 3 2,auto}
 a,button,summary,label,[role=button],.btn,.cov{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M8.200 13.600V3.900a1.900 1.900 0 0 1 3.800 0v6.300l.2-.9a1.750 1.750 0 0 1 3.400.4v.9a1.700 1.700 0 0 1 3.300.5v.9a1.600 1.600 0 0 1 3.100.5v5.200c0 4.300-2.700 6.800-6.800 6.800-3.500 0-5.200-1.400-6.800-4.100l-3.300-5.300c-1.200-2 1.300-3.600 2.700-2z' fill='%23eef1ef' stroke='%230a0c0b' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M12 10.200v3.300M15.600 10.700v2.900M18.900 11.700v2.300' fill='none' stroke='%235b6a62' stroke-width='1'/%3E%3Cpath d='M10.100 3.500v7.500' fill='none' stroke='%2346b871' stroke-width='1.700' stroke-linecap='round'/%3E%3C/svg%3E") 10 2,pointer}
@@ -226,3 +226,13 @@ input,textarea,[contenteditable]{cursor:text}}
 /* слово Golden / Золоті: потемневшее старое золото */
 .gd{color:#ad9350}@media(hover:hover){a .gd{transition:color .3s}a:hover .gd{color:#c4a962}}
 .pane{scroll-margin-top:calc(72px + clamp(40px,3.6vw,54px))}@media(max-width:760px){.pane{scroll-margin-top:90px}}
+/* Golden Pages: принцип для всех книг автора */
+.pg .lead.all{color:var(--tx);border-left:2px solid #ffffff59;padding-left:18px}
+/* переключатель языка: удобная ширина под палец */
+.lang a,.lang b{min-width:28px;text-align:center}.lang{gap:6px!important}
+.js:not(.pics) .b3d .f{background-image:none!important}
+/* телефон лёжа: имя, подпись и кнопки помещаются на первый экран */
+@media(orientation:landscape) and (max-height:480px){.hero{grid-template-rows:minmax(40svh,1fr) auto}.scene{max-height:none;margin-bottom:-46px}.scene img{object-position:22% 88%}.hero h1{font-size:min(8vw,15.5vh);white-space:nowrap;line-height:1;margin:2px 0 8px}.hero-row{display:flex;flex-wrap:nowrap;gap:16px 72px}.hero-row .btns{margin-top:0}.hero-row .btn{min-height:44px;padding:0 18px;font-size:15px;white-space:nowrap}.hero-in{padding-bottom:16px}.hero .tag{font-size:17px}}
+@media(orientation:landscape) and (max-height:480px) and (max-width:640px){.down:not(.mid){opacity:0}.hero-row{gap:16px}}
+/* палец вбок не листает историю браузера: им смахивают снег и крутят книгу */
+html,body{overscroll-behavior-x:none}

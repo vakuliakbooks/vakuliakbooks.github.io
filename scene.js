@@ -3,11 +3,11 @@
    При «уменьшить движение» остаётся обычная картинка. */
 (function(){
 var box=document.getElementById('scene');if(!box)return;
-var q=new URLSearchParams(location.search),img=box.querySelector('img'),cv,gl,U={},raf=0,seen=true,acc=0,last=0,cur='',P,low=false,lt=null;
+var q=new URLSearchParams(location.search),img=box.querySelector('img'),cv,gl,U={},raf=0,seen=true,acc=0,last=0,cur='',P,use,low=false,lt=null;
 if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
 /* В точках исходника 7760×2400: край кадра, размер, аномалия (центр и радиус), линия горизонта воды, обложка */
 var FRAME={wide:{x:700,w:6300,h:2400,an:[4416,1480,450],y0:1735,wx:4700},tall:{x:1120,w:2360,h:2854,an:[3130,900,400],y0:2300,wx:2400}},COVER=[[2208,1114],[2872,1136],[2990,2102],[2320,2149]];
-function small(){return matchMedia('(max-width:760px),(max-aspect-ratio:1/1)').matches}
+function small(){return matchMedia('(max-width:760px) and (min-height:481px),(max-aspect-ratio:1/1)').matches}
 var VS='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 var FS=`precision highp float;varying vec2 v;uniform sampler2D I,M;uniform vec4 W,B;uniform vec3 A;uniform vec2 O;uniform float T,R,Q,C;uniform mat3 H;
 float h1(float n){return fract(sin(n*127.1)*43758.5453);}
@@ -63,26 +63,31 @@ void main(){
    o+=vec3(.5,.55,.56)*tr*(1.-th2)*.05*smoothstep(.3,.7,ns(vec2(t.x*160.,t.y*30.)));}}
  float rn=.75+.5*ns(vec2(T*.21,3.));vec2 rs=s*Q;o+=vec3(.70,.78,.80)*(streak(rs,46.,2.8,.30,.74,1.)*.13+streak(rs,27.,2.4,.46,.80,2.)*.13+streak(rs,13.,2.,.80,.88,3.)*.09)*rn;
  gl_FragColor=vec4(o,1.);}`;
-function sh(t,s){var o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
+function sh(t,s){var o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o}
+// программа собирается в стороне, страница в это время не замирает
+function prog(v,ok){var G=gl,x=G.getExtension('KHR_parallel_shader_compile'),p=G.createProgram(),f=sh(G.FRAGMENT_SHADER,'#define LV '+v+'\n'+FS);G.attachShader(p,sh(G.VERTEX_SHADER,VS));G.attachShader(p,f);G.linkProgram(p);G.flush();
+  (function w(){if(gl!==G)return;if(x&&!G.isContextLost()&&!G.getProgramParameter(p,x.COMPLETION_STATUS_KHR)){setTimeout(w,40);return}try{if(!G.getProgramParameter(p,G.LINK_STATUS))throw G.getShaderInfoLog(f)||G.getProgramInfoLog(p);ok(p)}catch(e){if(q.has('gl'))console.error(e);stop();lite()}})()}
+// картинка распаковывается заранее и не на главном потоке
+function bmp(i){return window.createImageBitmap?createImageBitmap(i,{premultiplyAlpha:'none'}).catch(function(){return i}):Promise.resolve(i)}
 function tex(i,el){var t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,el);
   [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]].forEach(function(p){gl.texParameteri(gl.TEXTURE_2D,p[0],p[1])})}
-function stop(){if(lt){lt.end();lt=null}cancelAnimationFrame(raf);raf=0;box.classList.remove('live');if(cv)cv.remove();cv=gl=null}
-function size(){if(!gl)return;var w=box.clientWidth,h=box.clientHeight,d=Math.min(devicePixelRatio||1,innerWidth<=760?1.8:1.4)*Q.v(1,.75,.62),iw=img.naturalWidth,ih=img.naturalHeight,pos=getComputedStyle(img).objectPosition.split(' ').map(parseFloat),k=Math.max(w/iw,h/ih),vw=w/(iw*k),vh=h/(ih*k);
-  cv.width=Math.round(w*d);cv.height=Math.round(h*d);gl.viewport(0,0,cv.width,cv.height);gl.uniform4f(U.W,(1-vw)*pos[0]/100,(1-vh)*pos[1]/100,vw,vh)}
+function stop(){if(lt){lt.end();lt=null}Q.caf(raf);raf=0;box.classList.remove('live');if(cv)cv.remove();cv=gl=null;U={}}
+function size(){if(!gl||!U.W)return;var w=box.clientWidth,h=box.clientHeight,d=Math.min(devicePixelRatio||1,innerWidth<=760?1.8:1.4)*Q.v(1,.75,.62),iw=img.naturalWidth,ih=img.naturalHeight,pos=getComputedStyle(img).objectPosition.split(' ').map(parseFloat),k=Math.max(w/iw,h/ih),vw=w/(iw*k),vh=h/(ih*k);
+  var cw=Math.round(w*d),ch=Math.round(h*d);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}gl.viewport(0,0,cv.width,cv.height);gl.uniform4f(U.W,(1-vw)*pos[0]/100,(1-vh)*pos[1]/100,vw,vh)}
 // перевод точки экрана в координаты обложки
 function h4(p){var x0=p[0][0],y0=p[0][1],x1=p[1][0],y1=p[1][1],x2=p[2][0],y2=p[2][1],x3=p[3][0],y3=p[3][1],a=x1-x2,b=x3-x2,c=x0-x1+x2-x3,d=y1-y2,e=y3-y2,f=y0-y1+y2-y3,D=a*e-b*d,g=(c*e-b*f)/D,k=(a*f-c*d)/D;return[x1-x0+g*x1,x3-x0+k*x3,x0,y1-y0+g*y1,y3-y0+k*y3,y0,g,k,1]}
 function inv(m){var a=m[0],b=m[1],c=m[2],d=m[3],e=m[4],f=m[5],g=m[6],h=m[7],i=m[8],A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,D=a*A+b*B+c*C;return[A/D,(c*h-b*i)/D,(b*f-c*e)/D,B/D,(a*i-c*g)/D,(c*d-a*f)/D,C/D,(b*g-a*h)/D,(a*e-b*d)/D]}
 function frame(){gl.uniform1f(U.T,acc/1000);gl.drawArrays(gl.TRIANGLES,0,3)}
-function draw(now){raf=0;if(!gl)return;if(seen&&!document.hidden)raf=requestAnimationFrame(draw);Q.tick(now);var dt=now-last;if(dt<Q.v(30,30,38))return;last=now;
+function draw(now){raf=0;if(!gl)return;if(seen&&!document.hidden)raf=Q.raf(draw,Q.v(30,30,44));var dt=now-last;if(dt<20)return;last=now;
   acc+=Math.min(dt,60);frame()}
-function go(){if(lt)lt.go();if(gl&&!raf&&seen&&!document.hidden){last=performance.now();raf=requestAnimationFrame(draw)}}
-function init(){var src=img.currentSrc||img.src;if(!img.naturalWidth||src===cur)return;cur=src;var sm=small(),m=new Image();m.onload=function(){if(cur!==src)return;try{stop();cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');gl=cv.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:!q.has('gl'),preserveDrawingBuffer:q.has('gl')});if(!gl||!gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT).precision){stop();return lite()}
-    P=gl.createProgram();gl.attachShader(P,sh(gl.VERTEX_SHADER,VS));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,'#define LV '+Q.lv+'\n'+FS));gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))throw gl.getProgramInfoLog(P);gl.useProgram(P);
+function go(){if(lt)lt.go();if(gl&&U.W&&!raf&&seen&&!document.hidden){last=performance.now();raf=Q.raf(draw)}}
+function init(){var src=img.currentSrc||img.src;if(!img.naturalWidth||src===cur)return;cur=src;var sm=small(),m=new Image();m.onload=function(){if(cur!==src)return;Promise.all([bmp(img),bmp(m)]).then(function(pics){if(cur!==src)return;if(Q.min){stop();return lite()}try{stop();cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');gl=cv.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:!q.has('gl'),preserveDrawingBuffer:q.has('gl')});if(!gl||!gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT).precision){stop();return lite()}
+    tex(0,pics[0]);tex(1,pics[1]);pics.forEach(function(p){if(p.close)p.close()});low=!Q.lv;use=function(p){P=p;gl.useProgram(P);
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);var l=gl.getAttribLocation(P,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
-    ['I','M','W','B','A','O','T','R','Q','C','H'].forEach(function(k){U[k]=gl.getUniformLocation(P,k)});tex(0,img);tex(1,m);gl.uniform1i(U.I,0);gl.uniform1i(U.M,1);
+    ['I','M','W','B','A','O','T','R','Q','C','H'].forEach(function(k){U[k]=gl.getUniformLocation(P,k)});gl.uniform1i(U.I,0);gl.uniform1i(U.M,1);
     var f=sm?FRAME.tall:FRAME.wide,H=f.h,i=inv(h4(COVER.map(function(p){return[(p[0]-f.x)/f.w,p[1]/H]})));gl.uniformMatrix3fv(U.H,false,[i[0],i[3],i[6],i[1],i[4],i[7],i[2],i[5],i[8]]);
-    gl.uniform1f(U.R,f.w/H);gl.uniform1f(U.Q,H/2400);gl.uniform1f(U.C,sm?0:1);gl.uniform3f(U.A,(f.an[0]-f.x)/H,f.an[1]/H,f.an[2]/H);gl.uniform2f(U.O,(f.wx-f.x)/H,f.y0/H);gl.uniform4f(U.B,(2190-f.x)/f.w,1100/H,(3010-f.x)/f.w,2165/H);
-    low=!Q.lv;cv.addEventListener('webglcontextlost',function(){stop();lite()});box.insertBefore(cv,img.parentNode.nextSibling);size();frame();box.classList.add('live');go()}catch(e){if(q.has('gl'))console.error(e);stop();lite()}};m.onerror=function(){if(cur===src){stop();lite()}};if(q.has('lite')||Q.min){stop();return lite()}Q.after(function(){m.src=sm?'img/hero5-mask-m.png':'img/hero4-mask.png'})}
+    gl.uniform1f(U.R,f.w/H);gl.uniform1f(U.Q,H/2400);gl.uniform1f(U.C,sm?0:1);gl.uniform3f(U.A,(f.an[0]-f.x)/H,f.an[1]/H,f.an[2]/H);gl.uniform2f(U.O,(f.wx-f.x)/H,f.y0/H);gl.uniform4f(U.B,(2190-f.x)/f.w,1100/H,(3010-f.x)/f.w,2165/H);size();frame()};
+    cv.addEventListener('webglcontextlost',function(){stop();lite()});prog(Q.lv,function(p){box.insertBefore(cv,img.parentNode.nextSibling);use(p);box.classList.add('live');go()})}catch(e){if(q.has('gl'))console.error(e);stop();lite()}})};m.onerror=function(){if(cur===src){stop();lite()}};if(q.has('lite')||Q.min){stop();return lite()}Q.after(function(){m.src=sm?'img/hero5-mask-m.png':'img/hero4-mask.png'})}
 // лёгкая замена без видеокарты: прозрачный слой поверх картинки, 20 кадров в секунду
 function lite(){if(lt)return;var c=document.createElement('canvas'),g=c.getContext('2d'),id=0,la=0,T=0,F,k,ox,oy,w,h,rain=[],gl2=[],dr=[],glow=document.createElement('canvas'),b=glow.getContext('2d'),i;
   function R(a,z){return a+Math.random()*(z-a)}c.className='lite';c.setAttribute('aria-hidden','true');glow.width=glow.height=128;var gr=b.createRadialGradient(64,64,0,64,64,64);[[0,.95],[.06,.5],[.25,.25],[.6,.07],[1,0]].forEach(function(p){gr.addColorStop(p[0],'rgba(120,235,155,'+p[1]+')')});b.fillStyle=gr;b.fillRect(0,0,128,128);
@@ -99,11 +104,11 @@ function lite(){if(lt)return;var c=document.createElement('canvas'),g=c.getConte
       g.globalAlpha=.45;g.fillStyle='#1c2422';g.beginPath();g.ellipse(p[0],p[1],r,r*1.5,0,0,7);g.fill();g.globalAlpha=.7;g.fillStyle="#eef6f6";g.beginPath();g.ellipse(p[0]-r*.25,p[1]-r*.5,r*.42,r*.55,0,0,7);g.fill()});
     // дождь
     g.strokeStyle='#c4d4d8';for(i=0;i<3;i++){var ln=[26,40,62][i],sp=[620,760,930][i];g.globalAlpha=[.13,.15,.12][i];g.lineWidth=[.8,1,1.4][i];g.beginPath();rain.forEach(function(o){if(o[2]!==i)return;o[1]+=sp*dt;o[0]-=sp*.14*dt;if(o[1]>h+ln){o[1]=-ln;o[0]=R(0,w*1.1)}g.moveTo(o[0],o[1]);g.lineTo(o[0]+ln*.14,o[1]-ln)});g.stroke()}g.globalAlpha=1}
-  function st(now){id=0;if(!seen||document.hidden)return;id=requestAnimationFrame(st);var dt=now-la;if(dt<48)return;la=now;paint(Math.min(dt,120)/1000)}
-  lt={go:function(){if(!id&&seen&&!document.hidden){la=performance.now();id=requestAnimationFrame(st)}},fit:function(){fit();paint(0)},end:function(){cancelAnimationFrame(id);c.remove()}};
+  function st(now){id=0;if(!seen||document.hidden)return;id=Q.raf(st,46);var dt=now-la;if(dt<20)return;la=now;paint(Math.min(dt,120)/1000)}
+  lt={go:function(){if(!id&&seen&&!document.hidden){la=performance.now();id=Q.raf(st)}},fit:function(){fit();paint(0)},end:function(){Q.caf(id);c.remove()}};
   box.insertBefore(c,img.parentNode.nextSibling);lt.fit();setTimeout(function(){box.classList.add('live')},30);lt.go()}
 // уровень упал: сразу меньше точек; на самом слабом ещё и шейдер проще; совсем не тянет: лёгкая замена
-Q.on(function(v){if(!gl)return;if(Q.min){stop();lite();return}if(v===0&&!low){cur='';init()}else{size();frame()}});
+Q.on(function(v){if(!gl)return;if(Q.min){stop();lite();return}if(!U.W)return;size();frame();if(v===0&&!low){low=true;prog(0,use)}});
 if(img.complete)init();img.addEventListener('load',init);
 addEventListener('resize',function(){size();if(lt)lt.fit();go()});document.addEventListener('visibilitychange',go);
 new IntersectionObserver(function(e){seen=e[0].isIntersecting;go()}).observe(box);
