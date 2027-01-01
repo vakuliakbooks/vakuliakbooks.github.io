@@ -1,16 +1,16 @@
-/* Библиотека: птицы взлетают с крыш на обложке и улетают за край экрана; по «ПсевдоДофаміну» бегут неоновые линии */
+/* Библиотека: птицы взлетают с крыш на обложке и улетают за край экрана; по «ПсевдоДофаміну» бегут неоновые линии; из The Book of the Last Days вылетают дроны */
 (function(){
 var calm=matchMedia('(prefers-reduced-motion:reduce)').matches,D=Math.min(devicePixelRatio||1,2);
 function R(a,b){return a+Math.random()*(b-a)}
 /* Палец на обложке или названии: анимация, через HOP мс плавный переход к покупке (адрес берётся из href обложки; нет адреса, остаётся только анимация) */
 var HOP=2000;   // птицы и семена сразу, через 2 с переход
-function hop(h){if(h.charAt(0)!=='#'){location.href=h;return}var s=document.querySelector(h);if(!s)return;if(location.hash!==h)history.pushState(null,'',h);s.scrollIntoView({behavior:'smooth',block:'start'})}
-function on(card,start,end){var t=0,j=0,pt='',title=card.id&&card.parentNode.querySelector('h3');
+function hop(h){if(window.showBook&&showBook(h))return;if(h.charAt(0)!=='#'){location.href=h;return}var s=document.querySelector(h);if(!s)return;if(location.hash!==h)history.pushState(null,'',h);s.scrollIntoView({behavior:'smooth',block:'start'})}
+function on(card,start,end,ms){var t=0,j=0,pt='',title=card.id&&card.parentNode.querySelector('h3');
   function touch(e){return e.detail!==0&&(e.pointerType||pt||'mouse')!=='mouse'}   // старые iPhone не сообщают pointerType в click
   function tap(e){if(!touch(e))return;var h=card.getAttribute('href');
     if(h&&(calm||card.getBoundingClientRect().bottom<innerHeight*.2))return;       // обложки не видно или «уменьшить движение»: обычная ссылка, сразу
     e.preventDefault();if(j)return;card.classList.add('lit');start(true);clearTimeout(t);
-    if(h){var y=scrollY;j=setTimeout(function(){j=0;stop();if(Math.abs(scrollY-y)<120)hop(h)},HOP)}else t=setTimeout(stop,5200)}
+    if(h){var y=scrollY;j=setTimeout(function(){j=0;stop();if(Math.abs(scrollY-y)<120)hop(h)},ms||HOP)}else t=setTimeout(stop,5200)}
   function stop(){card.classList.remove('lit');end()}
   [card,title].forEach(function(el){if(el){el.addEventListener('pointerdown',function(e){pt=e.pointerType});el.addEventListener('click',tap)}});
   card.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse')start()});card.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse')end()});
@@ -74,5 +74,54 @@ if(neo){var nc=document.createElement('canvas'),ng,mask=new Image(),act=0,go2=fa
       ng.globalAlpha=act*fk*.95;if('filter'in ng){ng.filter='blur(9px)';ng.drawImage(tmp,0,0);ng.filter='blur(3px)';ng.drawImage(tmp,0,0);ng.filter='none'}else{ng.shadowBlur=14;ng.shadowColor='#22e4ff'}ng.drawImage(tmp,0,0);ng.shadowBlur=0}
     ng.globalCompositeOperation='source-over';ng.globalAlpha=1;nr=requestAnimationFrame(nd)}
   on(neo,function(){go2=true;if(!nr){nl=performance.now();nr=requestAnimationFrame(nd)}},function(){go2=false})}
+/* ---------- The Book of the Last Days: три дрона улетают с обложки, ленты колышутся на ветру слева направо ---------- */
+var days=document.getElementById('days');
+if(days&&!calm){
+  // атлас img/days-fx.webp (tools/make_days.py): x,y,w,h в атласе и место на обложке 900×1440; p… чистый фон, t… ленты, dr/dl дрон тёмный и светлый
+  var A={"pR":[0,0,321,231,579,0],"pB":[325,0,225,202,675,1238],"dr":[0,235,224,189,728,152],"dl":[228,235,224,189,728,152],"pL":[456,235,225,175,0,73],"tR":[0,428,295,155,605,0],"tB":[299,428,202,155,698,1269],"p1":[505,428,169,140,388,62],"tL":[0,587,156,109,29,106],"tH":[160,587,62,107,748,104],"p2":[226,587,101,76,200,186],"p3":[331,587,88,65,622,287]};
+  var pic=days.querySelector('img'),fx=new Image(),ec=document.createElement('canvas'),eg=ec.getContext('2d'),tc=document.createElement('canvas'),ug=tc.getContext('2d'),air=null,ag=null,dr=[],wind=false,amp=0,away=0,back=0,er=0,el=0,et=0,want=false;
+  tc.width=390;tc.height=250;var at2=document.createElement('canvas');days.appendChild(ec);
+  var near=new IntersectionObserver(function(e){if(e[0].isIntersecting){near.disconnect();fx.src='img/days-fx.webp'}},{rootMargin:'900px'});near.observe(days);fx.onload=function(){at2.width=fx.naturalWidth;at2.height=fx.naturalHeight;at2.getContext('2d').drawImage(fx,0,0);if(want)fly3()};
+  function esize(){var b=days.getBoundingClientRect();ec.width=Math.min(900,b.width*D);ec.height=ec.width*1.6}
+  function afit(){if(air){air.width=innerWidth*D;air.height=innerHeight*D}}
+  function put(g,n){var a=A[n];g.drawImage(at2,a[0],a[1],a[2],a[3],a[4],a[5],a[2],a[3])}
+  // сдвиг ленты в точке u (0 крепление, 1 свободный край); волна бежит слева направо
+  function wave(x,u,a){var e=Math.pow(u,1.25),q=x*.030-et*7.4;return amp*a*e*(Math.sin(q)+.38*Math.sin(q*1.9+1.3+et*1.1))*(.78+.22*Math.sin(et*1.7+x*.004))}
+  // лента режется на узкие полоски, каждая сдвигается волной; свет и тень по складкам
+  function cloth(n,o){var a=A[n],st=3,w=a[2],h=a[3],M=44,i,L=o.v?h:w,sh=[];ug.globalCompositeOperation='source-over';ug.clearRect(0,0,tc.width,tc.height);
+    for(i=0;i<L;i+=st){var p=i/L,u=Math.max(0,o.r?(o.at-p)/o.at:(p-o.at)/(1-o.at)),c=o.v?a[5]+i:a[4]+i,d=wave(c,u,o.a),k=Math.min(st+1,L-i),sx=amp*u*u*(o.s||0),y,x;
+      if(o.v){x=M+d+amp*u*u*9;y=M+i;ug.drawImage(at2,a[0],a[1]+i,w,k,x,y,w,k)}else{x=M+i+sx;y=M+d-amp*u*(o.up||0);ug.drawImage(at2,a[0]+i,a[1],k,h,x,y,k,h)}
+      sh.push(x,y,wave(c+9,u,o.a)-d)}
+    ug.globalCompositeOperation='source-atop';for(i=0;i<sh.length;i+=3){var l=sh[i+2];if(Math.abs(l)<.5)continue;ug.fillStyle=l<0?'rgba(255,255,255,'+Math.min(.28,-l*.045)+')':'rgba(0,0,0,'+Math.min(.34,l*.055)+')';o.v?ug.fillRect(sh[i],sh[i+1],w,st):ug.fillRect(sh[i],sh[i+1],st,h)}
+    eg.drawImage(tc,0,0,w+M*2,h+M*2,a[4]-M,a[5]-M+(o.dy||0),w+M*2,h+M*2)}
+  function cover(){var q=ec.width/900;eg.setTransform(1,0,0,1,0,0);eg.clearRect(0,0,ec.width,ec.height);if(!pic.naturalWidth)return;eg.setTransform(q,0,0,q,0,0);
+    if(away>.003){eg.globalAlpha=Math.min(1,away);put(eg,'p1');put(eg,'p2');put(eg,'p3');eg.globalAlpha=1}
+    if(amp>.004){put(eg,'pL');put(eg,'pR');put(eg,'pB');cloth('tL',{at:.04,a:15,s:10,up:7});var j=wave(790,.37,19);cloth('tH',{v:1,at:.04,a:12,dy:j});cloth('tR',{r:1,at:.99,a:19,up:4});cloth('tB',{r:1,at:.92,a:9})}}
+  // маршрут: точки [время, x, y], плавная кривая через них
+  function at(P,t){var n=P.length-1,i=0;while(i<n-1&&t>P[i+1][0])i++;var a=P[i],b=P[i+1],z=P[i-1]||a,y=P[i+2]||b,h=b[0]-a[0],u=Math.max(0,(t-a[0])/h);function q(k){var m0=i?(b[k]-z[k])/(b[0]-z[0])*h:0,m1=P[i+2]?(y[k]-a[k])/(y[0]-a[0])*h:(b[k]-a[k])*1.5,u2=u*u,u3=u2*u;return u>1?b[k]+m1*(u-1):(2*u3-3*u2+1)*a[k]+(u3-2*u2+u)*m0+(3*u2-2*u3)*b[k]+(u3-u2)*m1}return[q(1),q(2)]}
+  function fly3(){want=false;if(dr.length||away>0)return;var b=days.getBoundingClientRect(),W=b.width,H=b.height,l=b.left,t=b.top,vw=innerWidth,vh=innerHeight,big=Math.max(74,Math.min(124,W*.36));
+    function X(v){return Math.max(big*.55,Math.min(vw-big*.55,v))}function Y(v){return Math.max(big*.9,Math.min(vh-big*.6,v))}
+    air=document.createElement('canvas');air.className='sky';air.setAttribute('aria-hidden','true');document.body.appendChild(air);ag=air.getContext('2d');afit();
+    var c=function(x,y){return[l+x*W,t+y*H]},a1=c(.525,.092),a2=c(.277,.155),a3=c(.739,.222);
+    dr=[{d:0,s0:W*.140,s1:big,P:[[0,a1[0],a1[1]],[.35,a1[0],a1[1]-H*.03],[1.05,X(l+W*.80),Y(t-H*.10)],[1.95,X(l+W*1.28),Y(t+H*.30)],[2.95,vw+big*1.3,Y(t-H*.20)]]},
+      {d:.10,s0:W*.088,s1:big*.82,f:1,P:[[0,a2[0],a2[1]],[.35,a2[0]-W*.02,a2[1]-H*.03],[1.05,X(l-W*.30),Y(t+H*.16)],[1.95,X(l-W*.04),Y(t+H*.62)],[2.90,-big*1.3,Y(t+H*.10)]]},
+      {d:.20,s0:W*.074,s1:big*.92,P:[[0,a3[0],a3[1]],[.35,a3[0]+W*.01,a3[1]-H*.03],[1.0,X(l+W*.62),Y(t+H*.34)],[1.85,X(l+W*.34),Y(t+H*.06)],[2.75,Math.min(vw-big,l+W*.9),-big*1.6]]}];
+    dr.forEach(function(o,i){o.t=-o.d;o.r=i*2.1;o.li=0;o.k=0;o.sx=scrollX;o.sy=scrollY});away=1;back=0;run()}
+  function rotor(g,x,y,a,rx,li){var c=li>.5?'196,206,214':'22,24,28';g.save();g.translate(x,y);g.fillStyle='rgba('+c+',.15)';g.beginPath();g.ellipse(0,0,rx,rx*.24,-.06,0,7);g.fill();g.lineCap='round';for(var i=0;i<3;i++){var q=a+i*1.05-.5,z=Math.cos(q),w=Math.sin(q);g.strokeStyle='rgba('+c+','+(.12+.20*i/2)+')';g.lineWidth=3.2;g.beginPath();g.moveTo(-z*rx,-w*rx*.22);g.lineTo(z*rx,w*rx*.22);g.stroke()}g.restore()}
+  function drone(o){var p=at(o.P,o.t),p2=at(o.P,o.t+.03),vx=(p2[0]-p[0])/.03,vy=(p2[1]-p[1])/.03,z=S3(o.t,.1,1.25),sz=o.s0+(o.s1-o.s0)*z,x=p[0]+o.sx-scrollX+Math.sin(o.t*5.1+o.r)*1.6*z,y=p[1]+o.sy-scrollY+Math.sin(o.t*3.7+o.r)*3*z;
+    o.k+=(Math.max(-.42,Math.min(.42,vx*.00095))-o.k)*.16;var b=days.getBoundingClientRect(),ins=x>b.left&&x<b.right&&y>b.top&&y<b.bottom;o.li+=((ins?0:1)-o.li)*.14;
+    ag.setTransform(D,0,0,D,x*D,y*D);ag.rotate(o.k);var q=sz/224;ag.scale(o.f?-q:q,q*(1-Math.min(.14,Math.abs(vy)*.0002)));ag.translate(-112,-92);
+    var a=A.dr;ag.globalAlpha=1;ag.drawImage(at2,a[0],a[1],a[2],a[3],0,0,a[2],a[3]);if(o.li>.02){a=A.dl;ag.globalAlpha=o.li;ag.drawImage(at2,a[0],a[1],a[2],a[3],0,0,a[2],a[3]);ag.globalAlpha=1}
+    var w=o.t*58+o.r;rotor(ag,51,1,w,34,o.li);rotor(ag,188,13,w*1.07+1,31,o.li);rotor(ag,11,48,w*.95+2,33,o.li);rotor(ag,212,70,w*1.03+3,29,o.li);
+    var on=Math.sin(o.t*9+o.r)>.2?1:.12;ag.fillStyle='rgba(255,52,44,'+.16*on+')';ag.beginPath();ag.arc(112,100,10,0,7);ag.fill();ag.fillStyle='rgba(255,96,84,'+.95*on+')';ag.beginPath();ag.arc(112,100,3,0,7);ag.fill()}
+  function S3(x,a,b){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)}
+  function run(){if(!er){el=performance.now();er=requestAnimationFrame(step)}}
+  function step(now){er=0;var dt=Math.min(.05,(now-el)/1000);el=now;et+=dt;amp+=((wind?1:0)-amp)*Math.min(1,dt*(wind?3.2:2.2));if(!wind&&amp<.02)amp=0;
+    if(dr.length){ag.setTransform(1,0,0,1,0,0);ag.clearRect(0,0,air.width,air.height);dr=dr.filter(function(o){o.t+=dt;drone(o);return o.t<o.P[o.P.length-1][0]+.25});if(!dr.length){air.remove();air=null;back=4}}
+    else if(away>0){back-=dt;if(back<0)away=Math.max(0,1+back/1.4)}                    // дроны проступают на обложке снова
+    cover();if(amp||away>0||dr.length)er=requestAnimationFrame(step)}
+  on(days,function(){wind=true;if(!ec.width||ec.width===300)esize();run();if(fx.naturalWidth)fly3();else want=true},function(){wind=false;want=false},3000);
+  if('ResizeObserver'in window)new ResizeObserver(function(){esize();if(fx.naturalWidth)cover()}).observe(days);addEventListener('resize',afit);esize();
+  window.lastDays=function(){return{drones:dr.length,t:dr[0]?dr[0].t:-1,amp:amp,away:away}}}
 document.querySelectorAll('.cov').forEach(function(c){if(c.id)return;on(c,function(){},function(){})});
 })();

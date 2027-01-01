@@ -14,7 +14,7 @@ function onScroll(){top.classList.toggle('solid',scrollY>40);if(!down)return;
   // над кнопкой стрелка уступает место, у «Стежте за новинами» исчезает совсем
   var d=down.getBoundingClientRect(),over=scrollY>24&&btns.some(function(x){var r=x.getBoundingClientRect();return r.bottom>d.top-22&&r.top<innerHeight&&r.right>d.left-6&&r.left<d.right+6});
   // список магазинов стрелка и затемнение под ней не закрывают
-  var L=document.querySelector('.ed:not([hidden])'),l=L&&L.getBoundingClientRect();if(l&&l.top<innerHeight&&l.bottom>innerHeight-84)over=true;
+  var L=document.querySelector('.pane:not([hidden]) .ed:not([hidden]),.pane:not([hidden]) .vols'),l=L&&L.getBoundingClientRect();if(l&&l.top<innerHeight&&l.bottom>innerHeight-84)over=true;
   down.classList.toggle('mid',scrollY>24);down.classList.toggle('off',over||endH.getBoundingClientRect().top<innerHeight-30)}
 addEventListener('scroll',onScroll,{passive:true});onScroll();
 
@@ -28,6 +28,14 @@ function pick(i,sw){tabs.forEach(function(t,k){t.setAttribute('aria-selected',k=
 tabs.forEach(function(t,i){eds[i].setAttribute('role','tabpanel');eds[i].setAttribute('aria-labelledby',t.id);t.addEventListener('click',function(){pick(i,true)});
   t.addEventListener('keydown',function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();var n=(i+d+tabs.length)%tabs.length;pick(n,true);tabs[n].focus()})});
 if(tabs.length)pick(0);
+
+// блок под библиотекой показывает выбранную книгу: #buy (первая), #buy2, #buy3
+var buy=document.getElementById('buy'),panes=[].slice.call(document.querySelectorAll('.pane'));
+function book(h){var i=h==='#buy'?0:panes.map(function(p){return'#'+p.id}).indexOf(h);if(i<0)return false;panes.forEach(function(p,k){var was=p.hidden;p.hidden=k!==i;p.classList.toggle('sw',k===i&&was&&!calm)});onScroll();return true}
+if(panes.length){if(!book(location.hash))book('#buy');else addEventListener('load',function(){buy.scrollIntoView({behavior:'instant'})});
+  window.showBook=function(h){if(!book(h))return false;if(location.hash!==h)history.pushState(null,'',h);buy.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});return true};
+  document.addEventListener('click',function(e){if(e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey)return;var a=e.target.closest&&e.target.closest('a[href^="#buy"]');if(a&&showBook(a.getAttribute('href')))e.preventDefault()});
+  addEventListener('popstate',function(){book(location.hash)})}
 
 // 3D-книга
 var stage=document.getElementById('stage'),b=document.getElementById('b3d'),btn=document.getElementById('open'),sheen=b&&b.querySelector('.sheen');
