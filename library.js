@@ -3,7 +3,7 @@
 var calm=matchMedia('(prefers-reduced-motion:reduce)').matches,D=Math.min(devicePixelRatio||1,2);
 function R(a,b){return a+Math.random()*(b-a)}
 /* Палец на обложке или названии: анимация, через HOP мс плавный переход к покупке (адрес берётся из href обложки; нет адреса, остаётся только анимация) */
-var HOP=2000;   // птицы сразу, через .45 с семена, они идут 1,5 с, и переход
+var HOP=2000;   // птицы и семена сразу, через 2 с переход
 function hop(h){if(h.charAt(0)!=='#'){location.href=h;return}var s=document.querySelector(h);if(!s)return;if(location.hash!==h)history.pushState(null,'',h);s.scrollIntoView({behavior:'smooth',block:'start'})}
 function on(card,start,end){var t=0,j=0,pt='',title=card.id&&card.parentNode.querySelector('h3');
   function touch(e){return e.detail!==0&&(e.pointerType||pt||'mouse')!=='mouse'}   // старые iPhone не сообщают pointerType в click
@@ -58,8 +58,8 @@ if(cov&&!calm){
       var x=o.x-scrollX,y=o.y-scrollY,cr=cov.getBoundingClientRect(),ins=x>cr.left-4&&x<cr.right+4&&y>cr.top-4&&y<cr.bottom;o.li=(o.li||0)+((ins?0:1)-(o.li||0))*Math.min(1,dt*9);if(x<-90||y<-120||o.t>10)return false;fg.setTransform(D,0,0,D,x*D,y*D);bird(fg,o);return true});
     if(flock.length)raf=requestAnimationFrame(loop);else{fly.remove();fly=null}}
   function S(x,a,b){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)}
-  // сначала птицы, за ними семена; если птицы ещё не вернулись, семена летят сразу
-  on(cov,function(tap){var b=gone;go();if(window.seedsOn)seedsOn(cov,tap===true?(b?60:450):b?250:1900,tap===true)},function(){if(window.seedsOff)seedsOff()});if('ResizeObserver'in window)new ResizeObserver(psize).observe(cov);addEventListener('resize',fit);psize()}
+  // семена идут из-под книги в тот же миг, когда взлетают птицы
+  on(cov,function(tap){go();if(window.seedsOn)seedsOn(cov,0,tap===true)},function(){if(window.seedsOff)seedsOff()});if('ResizeObserver'in window)new ResizeObserver(psize).observe(cov);addEventListener('resize',fit);psize()}
 /* ---------- неон ---------- */
 var neo=document.getElementById('neon');
 if(neo){var nc=document.createElement('canvas'),ng,mask=new Image(),act=0,go2=false,nr=0,nl=0,nt=0,W=360,H=576,tmp,tg,paths=[],pul=[];nc.width=W;nc.height=H;nc.className='neon-c';neo.appendChild(nc);ng=nc.getContext('2d');tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;tg=tmp.getContext('2d');mask.src=neo.dataset.mask;

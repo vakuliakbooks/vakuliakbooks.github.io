@@ -11,9 +11,10 @@ var sky,sg,fl=[],raf=0,last=0,MAX=touch?34:64,text=[],M={x:-1e4,y:-1e4,vx:0,vy:0
 function rects(){text=[].slice.call(document.querySelectorAll('main h1,main h2,main h3,main p,main .btn,main button,footer')).map(function(e){var r=e.getBoundingClientRect();return[r.left+scrollX-14,r.top+scrollY-10,r.right+scrollX+14,r.bottom+scrollY+10]})}
 function fit(){if(sky){sky.width=innerWidth*D;sky.height=innerHeight*D}}
 // w: размер, dir: куда сносит ветер, far: долетит до края или погаснет по дороге
-function add(x,y,vx,vy,w,dir,far){if(calm||fl.length>=MAX||!IM.seed.naturalWidth)return false;
+function add(x,y,vx,vy,w,dir,far,un){   // un: обложка, из-под которой вылетает семя
+  if(calm||fl.length>=MAX||!IM.seed.naturalWidth)return false;
   if(!sky){sky=document.createElement('canvas');sky.className='seeds';sky.setAttribute('aria-hidden','true');document.body.appendChild(sky);sg=sky.getContext('2d');fit()}if(!fl.length)rects();
-  fl.push({x:x,y:y,vx:vx,vy:vy,w:w,d:dir,v:Math.random()*3|0,t:0,wx:dir*R(62,128),wy:R(34,66),p:R(0,6),q:R(.7,1.3),r:R(-.5,.5),a:0,al:R(.72,.95),k:1,end:far?1e9:R(3.2,6.2)});
+  fl.push({x:x,y:y,vx:vx,vy:vy,w:w,d:dir,v:Math.random()*3|0,t:0,wx:dir*R(62,128),wy:R(34,66),p:R(0,6),q:R(.7,1.3),r:R(-.5,.5),a:0,al:R(.72,.95),k:1,un:un,end:far?1e9:R(3.2,6.2)});
   if(!raf){last=performance.now();raf=requestAnimationFrame(loop)}return true}
 function loop(now){raf=0;var dt=Math.min(.05,(now-last)/1000);last=now;sg.setTransform(1,0,0,1,0,0);sg.clearRect(0,0,sky.width,sky.height);var sx=scrollX,sy=scrollY,mv=now-M.t<140;
   fl=fl.filter(function(o){o.t+=dt;var gust=1+.35*Math.sin(now/1900+o.p*.3),tx=o.wx*gust+16*Math.sin(o.t*1.3*o.q+o.p),ty=o.wy+13*Math.sin(o.t*1.9*o.q+o.p*2);
@@ -24,16 +25,24 @@ function loop(now){raf=0;var dt=Math.min(.05,(now-last)/1000);last=now;sg.setTra
     var x=o.x-sx,y=o.y-sy;if(x<-90||x>innerWidth+90||y>innerHeight+90||y<-innerHeight*.6||o.t>o.end+2.6)return false;
     var over=text.some(function(q){return o.x>q[0]&&o.x<q[2]&&o.y>q[1]&&o.y<q[3]});o.k+=((over?.24:1)-o.k)*Math.min(1,dt*5);
     o.a=S(o.t,0,.25)*(1-S(o.t,o.end,o.end+2.6))*o.al*o.k;var h=o.w*1.5,tw=.80+.20*Math.cos(o.t*.9*o.q+o.p);
-    sg.globalAlpha=o.a;sg.setTransform(D,0,0,D,x*D,y*D);sg.rotate(o.r);sg.scale(tw,1);sg.drawImage(IM.seed,o.v*100,0,100,150,-o.w/2,-h*.40,o.w,h);return true});
+    sg.globalAlpha=o.a;
+    // пока семя не вышло из-под книги, его часть под обложкой не видна
+    var c=o.un&&o.un.getBoundingClientRect();if(c&&(x+o.w*.7<c.left||x-o.w*.7>c.right||y+h*.75<c.top||y-h*.55>c.bottom))o.un=c=null;
+    if(c){sg.save();sg.setTransform(D,0,0,D,0,0);sg.beginPath();sg.rect(0,0,innerWidth,innerHeight);sg.rect(c.left,c.top,c.width,c.height);sg.clip('evenodd')}
+    sg.setTransform(D,0,0,D,x*D,y*D);sg.rotate(o.r);sg.scale(tw,1);sg.drawImage(IM.seed,o.v*100,0,100,150,-o.w/2,-h*.40,o.w,h);if(c)sg.restore();return true});
   if(fl.length)raf=requestAnimationFrame(loop);else{sky.remove();sky=null}}
 function mouse(x,y){var n=performance.now(),d=Math.max(8,n-M.t);if(n-M.t<200){M.vx=(x-M.x)/d*1000;M.vy=(y-M.y)/d*1000}else M.vx=M.vy=0;M.x=x;M.y=y;M.t=n}
 if(!calm){addEventListener('pointermove',function(e){if(e.pointerType==='mouse')mouse(e.clientX,e.clientY)},{passive:true});addEventListener('resize',function(){fit();if(fl.length)rects()})}
 // из книги в библиотеке: слева, справа и снизу обложки. Летят, пока мышь на книге, и ещё 3 секунды после
-var src=null,st=0,off=0,cnt=0,thick=false;   // thick: нажали пальцем, семена идут густо прямо с обложки
-function emit(){st=0;if(!src)return;var r=src.getBoundingClientRect(),i=cnt++,s=i%3,x,y,d,vx,vy;if(!document.hidden&&r.bottom>0&&r.top<innerHeight){
-  if(thick){x=r.left+r.width*R(.12,.95);y=r.top+r.height*R(.35,.92);d=i%4?1:-1;vx=d*R(30,120);vy=-R(40,150)}else if(s===0){x=r.left;y=r.top+r.height*R(.35,.95);d=-1;vx=-R(30,70);vy=R(-26,14)}else if(s===1){x=r.right;y=r.top+r.height*R(.35,.95);d=1;vx=R(30,70);vy=R(-26,14)}else{x=r.left+r.width*R(.1,.9);y=r.bottom;d=Math.random()<.4?-1:1;vx=R(-20,20);vy=R(20,46)}
-  add(x+scrollX,y+scrollY,vx,vy,thick?R(26,38):R(22,touch?30:38),d,Math.random()<.55)}
-  st=setTimeout(emit,thick?R(55,95):(cnt<12?R(120,260):R(230,430))*(touch?1.5:1))}
+var src=null,st=0,off=0,cnt=0,thick=false;   // thick: нажали пальцем, семена идут гуще
+function emit(){st=0;if(!src)return;var r=src.getBoundingClientRect(),i=cnt++,w=thick?R(26,38):R(22,touch?30:38),e=w*.35,x,y,d,vx,vy;if(!document.hidden&&r.bottom>0&&r.top<innerHeight){
+  // стороны по очереди: 0 слева, 1 справа, 2 снизу, 3 сверху
+  var q=[1,0,3,1,2,1,0,1,3,2][i%10],f=thick?1.7:1.25;
+  if(q<2){d=q?1:-1;x=q?r.right-e:r.left+e;y=r.top+r.height*R(.2,.92);vx=d*R(50,95)*f;vy=R(-46,10)}
+  else{d=Math.random()<.35?-1:1;x=r.left+r.width*R(.1,.9);y=q===2?r.bottom-e:r.top+e;vx=d*R(8,40);vy=q===2?R(45,80)*f:-R(85,140)*f}
+  add(x+scrollX,y+scrollY,vx,vy,w,d,Math.random()<.55,src)}
+  // первые семена сразу, вместе с птицами
+  st=setTimeout(emit,cnt<5?40:thick?R(55,95):(cnt<12?R(120,260):R(230,430))*(touch?1.5:1))}
 window.seedsOn=function(el,wait,tap){if(calm)return;thick=!!tap;clearTimeout(off);off=0;if(src)return;src=el;cnt=0;clearTimeout(st);st=setTimeout(emit,wait)};
 window.seedsOff=function(){if(!src||off)return;off=setTimeout(function(){src=null;off=0;clearTimeout(st);st=0},3000)};
 
