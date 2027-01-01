@@ -140,16 +140,20 @@ function tick(now){hr=0;if(!seen||document.hidden)return;hr=requestAnimationFram
   draw()}
 function wake(){if(!calm&&!fr&&seen&&!document.hidden&&fc.width){fl0=performance.now();fr=requestAnimationFrame(ftick)}if(!calm&&!hr&&seen&&!document.hidden){hl=performance.now();hr=requestAnimationFrame(tick)}}
 // одно семя срывается с головки
-function puff(p,b,v){var s=B.k,dir=-p.side,r=box.getBoundingClientRect(),R0=p.d/2;b.out=1;b.w=R(10,20);p.dirty=1;if(fl.length<MAX*.55||Math.random()<.4)add(r.left+scrollX+(p.x+b.x*R0*.9-B.x)*s,r.top+scrollY+(p.y+b.y*R0*.9-B.y)*s,b.x*v+dir*30+Math.max(-140,Math.min(140,M.vx*.12)),b.y*v*.7-12+Math.max(-90,Math.min(90,M.vy*.10)),p.d*s*R(.21,.27),dir,Math.random()<.8)}
+function puff(p,b,v){var s=B.k,dir=-p.side,r=box.getBoundingClientRect(),R0=p.d/2;b.out=1;b.w=R(10,20);p.dirty=1;if(fl.length<MAX*.55||Math.random()<.4)add(r.left+scrollX+(p.x+b.x*R0*.9-B.x)*s,r.top+scrollY+(p.y+b.y*R0*.9-B.y)*s,b.x*v+dir*30+Math.max(-140,Math.min(140,M.vx*.12)),b.y*v*.7-12+Math.max(-90,Math.min(90,M.vy*.10)),Math.max(p.d*s*R(.21,.27),R(19,24)),dir,Math.random()<.8)}
+function go(p,wait){p.act=1;p.ft=0;p.nx=wait;p.sp=1;p.va+=(p.side<0?1:-1)*.012;p.b.forEach(function(b){b.o=Math.hypot(b.x,b.y)+R(0,.22);b.v=R(16,46)})}
+// сайт открылся: через 2 секунды самый правый одуванчик сам выпускает семена, один раз за открытие страницы
+var hello=0;function greet(){if(calm||hello)return;hello=1;var n=2000,t=performance.now();(function w(){var q=performance.now();if(!document.hidden&&seen)n-=Math.min(200,q-t);t=q;if(n>0||!IM.seed.naturalWidth){setTimeout(w,Math.max(30,Math.min(100,n)));return}
+  var p=pl.filter(function(o){return o.kind==='puff'&&o.x+o.d*.25<B.x+B.w&&o.x-o.d*.25>B.x}).sort(function(a,b){return b.x-a.x})[0];if(p&&p.side>0&&!p.act&&!(p.gone>.3))go(p,0)})()}
 // дуновение: коснулись головки, и она облетает от середины к краям, семя за семенем
 function blow(cx,cy,tap){var r=box.getBoundingClientRect(),X=(cx-r.left)/B.k+B.x,Y=(cy-r.top)/B.k+B.y,hit=false;
   pl.forEach(function(p){if(p.kind!=='puff')return;var R0=p.d/2,ux=(X-p.x)/R0,uy=(Y-p.y)/R0;if(ux*ux+uy*uy>1)return;hit=true;
-    if(!p.act){if(p.gone>.9)return;p.act=1;p.ft=0;p.nx=.35;p.sp=1;p.va+=(p.side<0?1:-1)*.012;p.b.forEach(function(b){b.o=Math.hypot(b.x,b.y)+R(0,.22);b.v=R(16,46)})}
+    if(!p.act){if(p.gone>.9)return;go(p,.35)}
     p.sp=Math.min(1.7,p.sp+(tap?.35:.03))});return hit}
 if(!calm){var bl=0;hero.addEventListener('pointermove',function(e){if(e.pointerType==='mouse')scare(e.clientX,e.clientY);if(e.pointerType==='mouse'&&performance.now()-bl>90&&blow(e.clientX,e.clientY))bl=performance.now()},{passive:true});hero.addEventListener('click',function(e){if(!e.target.closest('a,button')){scare(e.clientX,e.clientY);M.vx=M.vy=0;blow(e.clientX,e.clientY,1)}});
   hero.addEventListener('touchmove',function(e){var t=e.touches[0];scare(t.clientX,t.clientY);mouse(t.clientX,t.clientY);if(performance.now()-bl>70&&blow(t.clientX,t.clientY))bl=performance.now()},{passive:true});hero.addEventListener('touchend',function(){M.x=M.y=-1e4},{passive:true});document.addEventListener('visibilitychange',wake);
   new IntersectionObserver(function(e){seen=e[0].isIntersecting;wake()}).observe(box)}
-var need=[IM.h1,IM.h2,IM.bare,IM.yel,IM.leaf];function ready(){if(need.every(function(i){return i.complete&&i.naturalWidth})&&img.complete&&img.naturalWidth){bru=bru||brush();build();cv.classList.add('on');fc.classList.add('on');wake()}}
+var need=[IM.h1,IM.h2,IM.bare,IM.yel,IM.leaf];function ready(){if(need.every(function(i){return i.complete&&i.naturalWidth})&&img.complete&&img.naturalWidth){bru=bru||brush();build();cv.classList.add('on');fc.classList.add('on');wake();greet()}}
 need.forEach(function(i){i.addEventListener('load',ready)});img.addEventListener('load',ready);ready();
 if('ResizeObserver'in window)new ResizeObserver(function(){if(bru){build();wake()}}).observe(box);
 window.dan={plants:function(){return pl.map(function(p){var r=box.getBoundingClientRect();return{k:p.kind,x:r.left+(p.x-B.x)*B.k,y:r.top+(p.y-B.y)*B.k,d:p.d*B.k,gone:p.gone||0}})},seeds:function(){return fl},far:function(){return far.map(function(b){return b.st+':'+b.u.toFixed(2)})}};
