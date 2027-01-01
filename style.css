@@ -238,3 +238,5 @@ input,textarea,[contenteditable]{cursor:text}}
 html,body{overscroll-behavior-x:none}
 /* самые узкие экраны (Galaxy Fold снаружи) */
 @media(max-width:319px){.top nav{gap:4px;margin:0 -12px}.top .logo~nav a,.top nav a[href]{font-size:11px;letter-spacing:0}.hero-row .btn{text-align:center;font-size:14px}.eds .btn{padding-left:6px;padding-right:6px;font-size:13px}}
+/* смена обложки по языку издания: старая тает поверх новой */
+.pane>img{grid-area:1/1}.pane>img.was{pointer-events:none}

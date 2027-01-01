@@ -24,14 +24,29 @@ addEventListener('resize',onScroll);
 
 // «Где купить»: кнопки языков показывают только выбранное издание
 [].forEach.call(document.querySelectorAll('.eds'),function(box){var tabs=[].slice.call(box.querySelectorAll('button')),eds=tabs.map(function(t){return document.getElementById(t.getAttribute('aria-controls'))});
-function pick(i,sw){tabs.forEach(function(t,k){t.setAttribute('aria-selected',k===i);t.tabIndex=k===i?0:-1;eds[k].hidden=k!==i;if(sw){eds[k].classList.add('in');eds[k].classList.toggle('sw',k===i&&!calm)}});if(sw)onScroll()}
+var pn=box.closest('.pane'),im=pn&&pn.querySelector(':scope>img'),now=0,want=0;
+// обложка слева того же языка, что и выбранное издание. Снег сначала осыпается, потом проявляется новая обложка
+function pre(t){var n=new Image();if(im.hasAttribute('srcset')&&t.dataset.s){n.sizes=im.sizes;n.srcset=t.dataset.s+' 480w, '+t.dataset.img+' 900w'}n.src=t.dataset.img;return n}
+function cover(i,sw){if(!im||!tabs[i].dataset.img||i===want)return;want=i;var t=tabs[i],n=pre(t),anim=sw&&!calm&&im.offsetWidth&&im.animate,t0=performance.now();
+  function put(){if(want!==i||now===i)return;now=i;var old=null;
+    if(anim){old=im.cloneNode();old.className='was';old.alt='';old.setAttribute('aria-hidden','true');old.style.opacity=getComputedStyle(im).opacity;im.after(old)}
+    if(n.srcset)im.srcset=n.srcset;im.src=n.src;im.height=+t.dataset.h;im.alt=t.dataset.alt;
+    if(old)old.animate([{opacity:1},{opacity:0}],{duration:650,easing:'ease-in-out',fill:'forwards'}).onfinish=function(){old.remove()}}
+  if(!anim){put();return}
+  if(window.snowy)snowy.drop(im);
+  var go=function(){setTimeout(put,Math.max(0,260-(performance.now()-t0)))};n.decode?n.decode().then(go,go):n.complete?go():n.onload=n.onerror=go}
+// обложки других языков подгружаем заранее, когда блок уже рядом
+if(im&&!Q.net&&'IntersectionObserver'in window){var io=new IntersectionObserver(function(e){if(!e[0].isIntersecting)return;io.disconnect();tabs.forEach(function(t,k){if(k&&t.dataset.img)pre(t)})},{rootMargin:'200px'});io.observe(box)}
+box.reset=function(){pick(0)};
+function pick(i,sw){cover(i,sw);tabs.forEach(function(t,k){t.setAttribute('aria-selected',k===i);t.tabIndex=k===i?0:-1;eds[k].hidden=k!==i;if(sw){eds[k].classList.add('in');eds[k].classList.toggle('sw',k===i&&!calm)}});if(sw)onScroll()}
 tabs.forEach(function(t,i){eds[i].setAttribute('role','tabpanel');eds[i].setAttribute('aria-labelledby',t.id);t.addEventListener('click',function(){pick(i,true)});
   t.addEventListener('keydown',function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();var n=(i+d+tabs.length)%tabs.length;pick(n,true);tabs[n].focus()})});
 if(tabs.length)pick(0)});
 
 // блок под библиотекой показывает выбранную книгу: #buy (первая), #buy2, #buy3
 var buy=document.getElementById('buy'),panes=[].slice.call(document.querySelectorAll('.pane'));
-function book(h){var i=h==='#buy'?0:panes.map(function(p){return'#'+p.id}).indexOf(h);if(i<0)return false;panes.forEach(function(p,k){var was=p.hidden;p.hidden=k!==i;p.classList.toggle('sw',k===i&&was&&!calm)});onScroll();return true}
+// показали другую книгу: снова язык этой версии сайта и его обложка
+function book(h){var i=h==='#buy'?0:panes.map(function(p){return'#'+p.id}).indexOf(h);if(i<0)return false;panes.forEach(function(p,k){var was=p.hidden;p.hidden=k!==i;p.classList.toggle('sw',k===i&&was&&!calm);if(k===i&&was){var bx=p.querySelector('.eds');if(bx&&bx.reset)bx.reset()}});onScroll();return true}
 if(panes.length){if(!book(location.hash))book('#buy');else{   // открыли сразу по ссылке на книгу: встаём на место без плавной прокрутки, и ещё раз, когда готовы шрифты
   root.style.scrollBehavior='auto';var hand=false,at0=function(){if(!hand)buy.scrollIntoView({behavior:'instant'})};
   ['wheel','touchstart','keydown','pointerdown'].forEach(function(n){addEventListener(n,function(){hand=true},{once:true,passive:true})});

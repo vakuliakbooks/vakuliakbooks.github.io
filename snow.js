@@ -37,7 +37,7 @@ function mound(c,w,mx,up,lo,h,f,ov,sh,max,jit,oo){var d=Math.min(devicePixelRati
   if(sh){x.globalCompositeOperation='source-atop';x.fillStyle='rgba(120,142,170,'+sh+')';x.fillRect(0,0,cw,ch);x.globalCompositeOperation='source-over'}}
 function flat(host,img){ // обложка в библиотеке (host .cov) или в блоке покупки (host .pane)
   var o=cap(10),pane=host!==img.parentNode.closest('.cov'),c=can(pane?'position:sticky;opacity:0;transition:opacity .9s;grid-area:1/1;align-self:start;justify-self:start;z-index:1':'z-index:3');o.c=c;if(pane)img.style.gridArea='1/1';host.appendChild(c);
-  o.size=function(){var w=img.offsetWidth,h=img.offsetHeight;o.w=w;if(!w)return;o.max=Math.max(6,Math.min(15,w*.052));o.up=Math.ceil(o.max*1.35);o.lo=Math.ceil(o.max*.8);o.mx=4;var s=c.style,ch=o.up+o.lo;s.width=w+8+'px';s.height=ch+'px';
+  o.img=img;o.size=function(){var w=img.offsetWidth,h=img.offsetHeight;o.w=w;if(!w)return;o.max=Math.max(6,Math.min(15,w*.052));o.up=Math.ceil(o.max*1.35);o.lo=Math.ceil(o.max*.8);o.mx=4;var s=c.style,ch=o.up+o.lo;s.width=w+8+'px';s.height=ch+'px';
     if(pane){s.marginLeft=Math.round(img.getBoundingClientRect().left-host.getBoundingClientRect().left)-4+'px';s.marginTop=-o.up+'px';s.marginBottom=h-ch+o.up+'px';var top=parseFloat(getComputedStyle(img).top);if(getComputedStyle(img).position==='sticky'){s.position='sticky';s.top=(top||0)-o.up+'px'}else{s.position='relative';s.top='0'}}else{s.left='-4px';s.top=-o.up+'px'}o.draw()};
   o.draw=function(){o.ld=o.h.slice();if(o.w)mound(c,o.w,o.mx,o.up,o.lo,o.h,1,true,0,o.max,o.j,o.o)};
   o.show=function(){if(pane)c.style.opacity=img.classList.contains('in')||!img.classList.contains('rv')?1:0};
@@ -91,5 +91,7 @@ if(!calm){cv=can('position:fixed;left:0;top:0;z-index:14');document.body.appendC
   var mx=-1,my=0,fx=-1,fy=0;addEventListener('pointermove',function(e){if(e.pointerType!=='mouse')return;if(mx>=0)wipe(mx,my,e.clientX,e.clientY);mx=e.clientX;my=e.clientY},{passive:true});document.addEventListener('mouseleave',function(){mx=-1});
   addEventListener('touchstart',function(e){fx=e.touches[0].clientX;fy=e.touches[0].clientY},{passive:true});addEventListener('touchmove',function(e){var t=e.touches[0];if(fx>=0)wipe(fx,fy,t.clientX,t.clientY);fx=t.clientX;fy=t.clientY},{passive:true});addEventListener('touchend',function(){fx=-1},{passive:true})}
 else{var iv=setInterval(function(){caps.forEach(function(o){if(o.show&&o.vis)o.show()});if(over()){clearInterval(iv);end()}},700)}
-window.snowy={caps:function(){return caps.map(function(o){return{vis:o.vis,init:o.init,box:o.init?o.box():null,h:o.h.reduce(function(a,b){return a+b},0)/N}})},air:function(){return[fall.length,loose.length]},age:function(v){age=v;drift(1);caps.forEach(function(o){if(o.init){for(var i=0;i<N;i++)o.h[i]=o.t[i];o.draw()}})}};
+// обложка меняется: весь снег с неё осыпается, потом медленно нарастает снова
+function drop(img){if(calm||gone)return;caps.forEach(function(o){if(o.img!==img||!o.init)return;var r=o.box();if(r)for(var i=1;i<N-1;i+=3)if(o.h[i]>.06)crumbs(r.l+r.w*i/(N-1),r.y-o.h[i]*r.m*.5,o.h[i]*o.max*1.6,R(-1,1)*.5);for(var k=0;k<N;k++)o.h[k]=0;o.draw()})}
+window.snowy={drop:drop,caps:function(){return caps.map(function(o){return{vis:o.vis,init:o.init,box:o.init?o.box():null,h:o.h.reduce(function(a,b){return a+b},0)/N}})},air:function(){return[fall.length,loose.length]},age:function(v){age=v;drift(1);caps.forEach(function(o){if(o.init){for(var i=0;i<N;i++)o.h[i]=o.t[i];o.draw()}})}};
 })();
