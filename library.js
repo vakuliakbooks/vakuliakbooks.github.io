@@ -6,15 +6,19 @@ function R(a,b){return a+Math.random()*(b-a)}
 /* Палец на обложке или названии: анимация, через HOP мс плавный переход к покупке (адрес берётся из href обложки; нет адреса, остаётся только анимация) */
 var HOP=2000;   // птицы и семена сразу, через 2 с переход
 function hop(h){if(window.showBook&&showBook(h))return;if(h.charAt(0)!=='#'){location.href=h;return}var s=document.querySelector(h);if(!s)return;if(location.hash!==h)history.pushState(null,'',h);s.scrollIntoView({behavior:'smooth',block:'start'})}
+// Палец или мышь. Браузеру на слово не верим: Safari на iPhone в click может назвать касание мышью. Смотрим, было ли касание и есть ли вообще мышь
+var coarse=!matchMedia('(any-hover:hover) and (any-pointer:fine)').matches||matchMedia('(pointer:coarse)').matches,lastTouch=-1e9;
+['touchstart','touchend'].forEach(function(n){addEventListener(n,function(){lastTouch=performance.now()},{capture:true,passive:true})});
+function finger(){return coarse||performance.now()-lastTouch<1500}
 function on(card,start,end,ms){var t=0,j=0,pt='',title=card.id&&card.parentNode.querySelector('h3');
-  function touch(e){return e.detail!==0&&(e.pointerType||pt||'mouse')!=='mouse'}   // старые iPhone не сообщают pointerType в click
+  function touch(e){return finger()||e.detail!==0&&(pt==='touch'||pt==='pen'||e.pointerType==='touch'||e.pointerType==='pen')}
   function tap(e){if(!touch(e))return;var h=card.getAttribute('href');
     if(h&&(calm||card.getBoundingClientRect().bottom<innerHeight*.2))return;       // обложки не видно или «уменьшить движение»: обычная ссылка, сразу
     e.preventDefault();if(j)return;card.classList.add('lit');start(true);clearTimeout(t);
     if(h){var y=scrollY;j=setTimeout(function(){j=0;stop();if(Math.abs(scrollY-y)<120)hop(h)},ms||HOP)}else t=setTimeout(stop,5200)}
   function stop(){card.classList.remove('lit');end()}
   [card,title].forEach(function(el){if(el){el.addEventListener('pointerdown',function(e){pt=e.pointerType});el.addEventListener('click',tap)}});
-  card.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse')start()});card.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse')end()});
+  card.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'&&!finger())start()});card.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse'&&!finger())end()});
   card.addEventListener('focus',function(){if(card.matches(':focus-visible'))start()});card.addEventListener('blur',end)}
 /* ---------- птицы ---------- */
 var cov=document.getElementById('birds');
