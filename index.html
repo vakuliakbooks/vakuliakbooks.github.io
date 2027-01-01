@@ -9,8 +9,27 @@
 <link rel="preload" as="image" href="img/dn-seed.webp" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap">
-<link rel="stylesheet" href="style.css?v=871167f1">
-<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="style.css?v=e1907a97">
+<script>document.documentElement.classList.add('js');
+/* Адаптивное качество: 2 полное, 1 облегчённое, 0 самое лёгкое. Начальный уровень по памяти, ядрам, экономии данных и батарее,
+   потом сайт сам меряет плавность и при рывках спускается на ступень. Проверка вручную: ?q=0, ?q=1, ?q=2 */
+(function(){
+var n=navigator,c=n.connection||{},m=n.deviceMemory,k=n.hardwareConcurrency,root=document.documentElement,fix=new URLSearchParams(location.search).get('q'),L=[],lt=0,N=0,sum=0,bad=0,ready=performance.now()+2500,lv=2;
+if(m&&m<=2||k===1)lv=0;else if(k&&k<=2||m&&m<=4&&k&&k<=4||c.saveData)lv=1;
+function mem(v){try{if(v===undefined)return sessionStorage.getItem('q');sessionStorage.setItem('q',v)}catch(e){}return null}
+var old=mem();if(old!==null)lv=Math.min(lv,+old);fix=/^[012]$/.test(fix||'')?+fix:null;if(fix!==null)lv=fix;
+function mark(){root.classList.toggle('q1',lv===1);root.classList.toggle('q0',lv===0)}
+function set(v){if(v>=lv||fix!==null)return;lv=Q.lv=v;mem(v);mark();L.forEach(function(f){f(v)})}
+var Q=window.Q={lv:lv,min:false,net:c.saveData||/2g|3g/.test(c.effectiveType||'')?'slow':'',
+  v:function(a,b,d){return Q.lv===2?a:Q.lv===1?b:d},on:function(f){L.push(f)},
+  cap:function(now,last){return Q.lv<2&&now-last<29},                       // облегчённым уровням хватает 30 кадров
+  after:function(f){if(Q.net&&document.readyState!=='complete')addEventListener('load',f);else f()},   // медленная сеть: сначала страница, потом украшения
+  // вызывается из каждой анимации в каждом кадре: лишних циклов нет, невидимое не меряется
+  tick:function(now){if(now===lt)return;var d=now-lt;lt=now;if(d<=0||d>1000||now<ready||document.hidden){N=sum=0;return}sum+=d;N++;if(sum<900||N<6)return;var a=sum/N;N=sum=0;
+    if(a<=(Q.lv===2?26:Q.lv===1?37:55)){bad=0;return}if(++bad<2)return;bad=0;ready=now+1500;if(Q.lv)set(Q.lv-1);else if(!Q.min&&fix===null){Q.min=true;L.forEach(function(f){f(0)})}}};
+mark();addEventListener('load',function(){ready=Math.max(ready,performance.now()+2000)});   // пока страница грузится, рывки не в счёт
+if(n.getBattery)n.getBattery().then(function(b){if(!b.charging&&b.level<=.2)set(1)},function(){});
+})();</script>
 <link rel="icon" href="img/icon-64.png"><link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="canonical" href="https://vakuliakbooks.github.io/">
 <link rel="alternate" hreflang="en" href="https://vakuliakbooks.github.io/"><link rel="alternate" hreflang="uk" href="https://vakuliakbooks.github.io/ua.html"><link rel="alternate" hreflang="x-default" href="https://vakuliakbooks.github.io/">
@@ -24,7 +43,7 @@
 
 <header class="top">
   <a class="mark" href="#top" aria-label="Artem Vakuliak"><img src="img/av.png" alt="" width="46" height="41"></a>
-  <nav aria-label="Main menu"><a href="#library">Books</a><a href="#about">Author</a><a class="two-l" href="golden.html">Golden Pages</a><a href="support.html">Support</a><a href="#contact">Contact</a></nav>
+  <nav aria-label="Main menu"><a href="#library">Books</a><a href="#about">Author</a><a class="two-l" href="golden.html"><span class="gd">Golden</span> Pages</a><a href="support.html">Support</a><a href="#contact">Contact</a></nav>
   <div class="lang"><b aria-current="true">EN</b><a href="ua.html" lang="uk">UA</a></div>
 </header>
 
@@ -45,12 +64,12 @@
     <div class="stage" id="stage">
       <div class="shadow"></div>
       <div class="b3d" id="b3d">
-        <div class="f back" style="background-image:url(img/back-en.webp)"></div>
+        <div class="f back" style="--i:url(img/back-en.webp);--s:url(img/back-en-s.webp)"></div>
         <div class="f spine" style="background-image:url(img/spine-en.webp)"></div>
         <div class="f edge-r"></div><div class="f edge-t"></div><div class="f edge-b"></div>
         <div class="f page"><p class="ch">5. THE END IS ONLY<br>A NEW BEGINNING</p><p>From the end of 2019 on, the world did not know what silence was. The air was forever shuddering with bursts of automatic fire, with explosions… with the frenzied screams of people and of things that were not people, the things the new nature had spawned. The screams died away in half-ruined buildings, in abandoned apartments, in the dense growth of a jungle that was part nature, part stone.</p></div>
         <div class="cover" id="cover">
-          <div class="f front" style="background-image:url(img/front-en.webp)"><i class="sheen"></i></div>
+          <div class="f front" style="--i:url(img/front-en.webp);--s:url(img/front-en-s.webp)"><i class="sheen"></i></div>
           <div class="f inner"><img src="img/av.png" alt=""></div>
         </div>
       </div>
@@ -71,44 +90,41 @@
 <section class="lib" id="library">
   <h2 class="rv">Library</h2>
   <div class="shelf">
-    <article class="rv"><a class="cov" id="birds" href="#buy"><img src="img/book1-en.webp" alt="Beyond Reality" loading="lazy"></a><h3><a href="#buy">Beyond Reality</a></h3><p>Available now</p></article>
-    <article class="rv"><a class="cov" id="neon" href="#buy2" data-mask="img/neon-en.webp"><img src="img/book2-en.webp" alt="PseudoDopamine 2078" loading="lazy"></a><h3><a href="#buy2">PseudoDopamine 2078</a></h3><p>The manuscript is finished. Coming soon</p></article>
-    <article class="rv"><a class="cov" id="days" href="#buy3"><img src="img/book3-en.webp" alt="The Book of the Last Days" loading="lazy"></a><h3><a href="#buy3">The Book of the Last Days</a></h3><p>Volume 1 available now. Volume 2 coming soon</p></article>
+    <article class="rv"><a class="cov" id="birds" href="#buy"><img src="img/book1-en.webp" srcset="img/book1-en-s.webp 480w, img/book1-en.webp 900w" sizes="(max-width:1000px) 46vw, 23vw" alt="Beyond Reality" loading="lazy"></a><h3><a href="#buy">Beyond Reality</a></h3><p>Available now</p></article>
+    <article class="rv"><a class="cov" id="neon" href="#buy2" data-mask="img/neon-en.webp"><img src="img/book2-en.webp" srcset="img/book2-en-s.webp 480w, img/book2-en.webp 900w" sizes="(max-width:1000px) 46vw, 23vw" alt="PseudoDopamine 2078" loading="lazy"></a><h3><a href="#buy2">PseudoDopamine 2078</a></h3><p>The manuscript is finished. Coming soon</p></article>
+    <article class="rv"><a class="cov" id="days" href="#buy3"><img src="img/book3-en.webp" srcset="img/book3-en-s.webp 480w, img/book3-en.webp 900w" sizes="(max-width:1000px) 46vw, 23vw" alt="The Book of the Last Days" loading="lazy"></a><h3><a href="#buy3">The Book of the Last Days</a></h3><p>Volume 1 available now. Volume 2 coming soon</p></article>
     <article class="rv dim"><div class="cov"><img src="img/book4.webp" alt="" loading="lazy"></div><h3>Untitled</h3><p>On the horizon</p></article>
   </div>
 </section>
 
-<section class="buy" id="buy">
+<section class="buy" id="buy" aria-label="Where to buy">
   <div class="pane" id="buy1">
-    <img class="rv" src="img/book1-en.webp" alt="Beyond Reality" loading="lazy" width="900" height="1440">
+    <img class="rv" src="img/book1-en.webp" srcset="img/book1-en-s.webp 480w, img/book1-en.webp 900w" sizes="(max-width:760px) 84px, 25vw" alt="Beyond Reality" loading="lazy" width="900" height="1440">
     <div>
-      <p class="eye rv">Beyond Reality</p>
-      <h2 class="rv">Where to buy</h2>
+      <h2 class="rv">Beyond Reality</h2>
       <p class="lead rv">Odesa is not the city you remember.</p>
-      <div class="eds rv" role="tablist" aria-label="Edition language"><button type="button" role="tab" id="tab-en" aria-controls="ed-en" aria-selected="true" aria-label="English edition" title="English edition"><span>EN</span></button><button type="button" role="tab" id="tab-ua" aria-controls="ed-ua" aria-selected="false" aria-label="Ukrainian edition" title="Ukrainian edition"><span>UA</span></button><button type="button" role="tab" id="tab-ru" aria-controls="ed-ru" aria-selected="false" aria-label="Russian edition" title="Russian edition"><span>RU</span></button></div>
-    <div class="ed rv" id="ed-en" data-code="EN"><h3>English edition</h3><p class="btns"><a class="btn" href="https://www.amazon.com/dp/B0HWN4Z3LM" target="_blank" rel="noopener">Kindle</a><a class="btn ghost" href="https://www.amazon.com/dp/B0HWMFYGN8" target="_blank" rel="noopener">Paperback</a><a class="btn ghost" href="https://www.amazon.com/dp/B0HWMZ4CKY" target="_blank" rel="noopener">Hardcover</a></p></div>
-    <div class="ed rv" id="ed-ua" data-code="UA"><h3>Ukrainian edition</h3><p class="btns"><a class="btn" href="https://www.amazon.com/dp/B0FF3HTCTL" target="_blank" rel="noopener">Paperback</a><a class="btn ghost" href="https://www.amazon.com/dp/B0FF3KLK9Q" target="_blank" rel="noopener">Hardcover</a><a class="btn ghost" href="https://t.me/player_616" target="_blank" rel="noopener">E-book from the author</a></p><p class="sub">E-book</p><p class="links"><a href="https://samvydav.com.ua/artem-vakuliak/ominaiuci-realnist" target="_blank" rel="noopener">Samvydav</a><a href="https://play.google.com/store/books/details?id=QpuBEQAAQBAJ" target="_blank" rel="noopener">Google Play</a><a href="https://books.apple.com/us/book/id6751974435" target="_blank" rel="noopener">Apple Books</a><a href="https://www.kobo.com/ww/en/ebook/3CAsOWRagTevXFU-ePVs6A" target="_blank" rel="noopener">Kobo</a><a href="https://www.smashwords.com/books/view/1847715" target="_blank" rel="noopener">Smashwords</a><a href="https://www.everand.com/book/911510144/" target="_blank" rel="noopener">Everand</a><a href="https://www.overdrive.com/media/12312558/" target="_blank" rel="noopener">OverDrive</a><a href="https://fable.co/book/x-9798232742836" target="_blank" rel="noopener">Fable</a><a href="https://www.casadellibro.com/ebook---ebook/9798232742836/17452168" target="_blank" rel="noopener">Casa del Libro</a><a href="https://www.bol.com/nl/nl/p/-/9300000239732002/" target="_blank" rel="noopener">bol.com</a><a href="https://24h.pchome.com.tw/books/prod/DJBQ90-D900J7FKQ" target="_blank" rel="noopener">PChome</a></p><p class="sub">Paperback</p><p class="links"><a href="https://bookshop.org/book/9798288498213" target="_blank" rel="noopener">Bookshop.org</a><a href="https://blackwells.co.uk/bookshop/search/isbn/9798288498213" target="_blank" rel="noopener">Blackwell’s</a><a href="https://www.bol.com/nl/nl/p/-/9300000234128725/" target="_blank" rel="noopener">bol.com</a><a href="https://www.magersandquinn.com/product/10541052104810531040107010631048-1056104510401051106810531030105710581068/28109458" target="_blank" rel="noopener">Magers &amp; Quinn</a></p></div>
+            <div class="eds rv" role="tablist" aria-label="Edition language"><button type="button" role="tab" id="tab-ed-en" aria-controls="ed-en" aria-selected="true" aria-label="English edition" title="English edition"><span>EN</span></button><button type="button" role="tab" id="tab-ed-ua" aria-controls="ed-ua" aria-selected="false" aria-label="Ukrainian edition" title="Ukrainian edition"><span>UA</span></button><button type="button" role="tab" id="tab-ed-ru" aria-controls="ed-ru" aria-selected="false" aria-label="Russian edition" title="Russian edition"><span>RU</span></button></div>
+    <div class="ed rv" id="ed-en" data-code="EN"><h3>English edition</h3><p class="btns"><a class="btn" href="https://www.amazon.com/dp/B0HWN4Z3LM" target="_blank" rel="noopener">Kindle<small>Amazon</small></a><a class="btn ghost" href="https://www.amazon.com/dp/B0HWMFYGN8" target="_blank" rel="noopener">Paperback<small>Amazon</small></a><a class="btn ghost" href="https://www.amazon.com/dp/B0HWMZ4CKY" target="_blank" rel="noopener">Hardcover<small>Amazon</small></a></p></div>
+    <div class="ed rv" id="ed-ua" data-code="UA"><h3>Ukrainian edition</h3><p class="btns"><a class="btn" href="https://www.amazon.com/dp/B0FF3HTCTL" target="_blank" rel="noopener">Paperback<small>Amazon</small></a><a class="btn ghost" href="https://www.amazon.com/dp/B0FF3KLK9Q" target="_blank" rel="noopener">Hardcover<small>Amazon</small></a><a class="btn ghost" href="https://t.me/player_616" target="_blank" rel="noopener">E-book from the author</a></p><p class="sub">E-book</p><p class="links"><a href="https://samvydav.com.ua/artem-vakuliak/ominaiuci-realnist" target="_blank" rel="noopener">Samvydav</a><a href="https://play.google.com/store/books/details?id=QpuBEQAAQBAJ" target="_blank" rel="noopener">Google Play</a><a href="https://books.apple.com/us/book/id6751974435" target="_blank" rel="noopener">Apple Books</a><a href="https://www.kobo.com/ww/en/ebook/3CAsOWRagTevXFU-ePVs6A" target="_blank" rel="noopener">Kobo</a><a href="https://www.smashwords.com/books/view/1847715" target="_blank" rel="noopener">Smashwords</a><a href="https://www.everand.com/book/911510144/" target="_blank" rel="noopener">Everand</a><a href="https://www.overdrive.com/media/12312558/" target="_blank" rel="noopener">OverDrive</a><a href="https://fable.co/book/x-9798232742836" target="_blank" rel="noopener">Fable</a><a href="https://www.casadellibro.com/ebook---ebook/9798232742836/17452168" target="_blank" rel="noopener">Casa del Libro</a><a href="https://www.bol.com/nl/nl/p/-/9300000239732002/" target="_blank" rel="noopener">bol.com</a><a href="https://24h.pchome.com.tw/books/prod/DJBQ90-D900J7FKQ" target="_blank" rel="noopener">PChome</a></p><p class="sub">Paperback</p><p class="links"><a href="https://bookshop.org/book/9798288498213" target="_blank" rel="noopener">Bookshop.org</a><a href="https://blackwells.co.uk/bookshop/search/isbn/9798288498213" target="_blank" rel="noopener">Blackwell’s</a><a href="https://www.bol.com/nl/nl/p/-/9300000234128725/" target="_blank" rel="noopener">bol.com</a><a href="https://www.magersandquinn.com/product/10541052104810531040107010631048-1056104510401051106810531030105710581068/28109458" target="_blank" rel="noopener">Magers &amp; Quinn</a></p></div>
     <div class="ed rv" id="ed-ru" data-code="RU"><h3>Russian edition</h3><p class="btns"><a class="btn" href="https://t.me/player_616" target="_blank" rel="noopener">E-book from the author</a></p></div>
       <p class="note rv">Editions in other languages are on the way.<br>Check your Amazon country settings before ordering.</p>
     </div>
   </div>
   <div class="pane" id="buy2">
-    <img class="rv" src="img/book2-en.webp" alt="PseudoDopamine 2078" loading="lazy" width="900" height="1440">
+    <img class="rv" src="img/book2-en.webp" srcset="img/book2-en-s.webp 480w, img/book2-en.webp 900w" sizes="(max-width:760px) 84px, 25vw" alt="PseudoDopamine 2078" loading="lazy" width="900" height="1440">
     <div>
-      <p class="eye rv">PseudoDopamine 2078</p>
-      <h2 class="rv">Coming soon</h2>
+      <h2 class="rv">PseudoDopamine 2078</h2>
       <p class="lead rv">The manuscript is finished. Once the book is out, the places to buy it will appear here.</p>
+      <div class="eds rv" role="tablist" aria-label="Edition language"><button type="button" role="tab" id="tab-ed2-en" aria-controls="ed2-en" aria-selected="true" aria-label="English edition" title="English edition"><span>EN</span></button><button type="button" role="tab" id="tab-ed2-ua" aria-controls="ed2-ua" aria-selected="false" aria-label="Ukrainian edition" title="Ukrainian edition"><span>UA</span></button></div>
+    <div class="ed rv" id="ed2-en" data-code="EN"><h3>English edition</h3><p class="soon">Coming soon</p></div>
+    <div class="ed rv" id="ed2-ua" data-code="UA"><h3>Ukrainian edition</h3><p class="soon">Coming soon</p></div>
     </div>
   </div>
   <div class="pane" id="buy3">
-    <img class="rv" src="img/book3-en.webp" alt="The Book of the Last Days" loading="lazy" width="900" height="1440">
+    <img class="rv" src="img/book3-en.webp" srcset="img/book3-en-s.webp 480w, img/book3-en.webp 900w" sizes="(max-width:760px) 84px, 25vw" alt="The Book of the Last Days" loading="lazy" width="900" height="1440">
     <div>
-      <p class="eye rv">The Book of the Last Days</p>
-      <h2 class="rv">Where to buy</h2>
-      <div class="vols rv">
-        <div><h3>Volume 1</h3><p>Available now</p><p class="btns"><a class="btn go" href="https://www.amazon.com/dp/B0HYG2LQNL" target="_blank" rel="noopener">Amazon</a></p></div>
-        <div class="off"><h3>Volume 2</h3><p>Coming soon</p></div>
-      </div>
+      <h2 class="rv">The Book of the Last Days</h2>
+    <div class="ed rv" id="ed3-en" data-code="EN"><h3>English edition</h3><p class="btns"><a class="btn" href="https://www.amazon.com/dp/B0HYG2LQNL" target="_blank" rel="noopener">Volume 1<small>Paperback<i> · </i>Amazon</small></a><span class="btn ghost off">Volume 2<small>Paperback<i> · </i>Coming soon</small></span></p></div>
       <div class="about-b rv"><p class="lead">The lights are out. The taps are dry. The phone is silent, the shops are empty, and no doctor is coming. What now? In a week? In a year?</p><p>This is the first of two color volumes. It is about staying alive and protecting the people you love, from the first minutes of an emergency to months without shops, power or a hospital. Everything is explained in plain language, step by step.</p><h3>Inside Volume 1</h3><ul><li>the first hours and days: what to do in what order;</li><li>fire, stoves, shelter, a warm house and repairs;</li><li>finding, cleaning and storing water, wells, pumps and filters;</li><li>food stores, fishing, hunting, a garden, livestock, keeping food without a refrigerator;</li><li>wild plants and mushrooms with their poisonous look-alikes, and 80 medicinal herbs, in color;</li><li>first aid, warning signs of serious illness, caring for the sick without a hospital.</li></ul><p>Volume 2 continues with hygiene, tools, transport, electricity, improvised materials, natural disasters and radio.</p></div>
       <p class="note rv">All of the information was gathered from freely available sources and is provided for reference only. The book does not replace a doctor, an engineer or hands-on training. The author does not guarantee results and accepts no responsibility for the use of the methods described. The decision always rests with the reader.</p>
     </div>
@@ -121,7 +137,7 @@
 </section>
 
 <section class="extra">
-  <a class="rv" href="golden.html"><h3>Golden Pages</h3><p>A collector’s copy with the author’s autograph and fingerprint.</p></a>
+  <a class="rv" href="golden.html"><h3><span class="gd">Golden</span> Pages</h3><p>A collector’s copy with the author’s autograph and fingerprint.</p></a>
   <a class="rv" href="support.html"><h3>Support the author</h3><p>Help the next book find its readers.</p></a>
 </section>
 
@@ -137,7 +153,9 @@
 </main>
 <footer><span>© 2027 Artem Vakuliak</span><a class="to-top" href="#top">Back to top<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/></svg></a></footer>
 
-<script src="app.js?v=d96d04dd"></script><script src="scene.js?v=a5632cc2"></script><script src="ivy.js?v=054f078a"></script><script src="dandelion.js?v=f417f1b2"></script>
-<script src="library.js?v=6183704d"></script><script src="ivy-foot.js?v=cce9e040"></script>
+<script src="app.js?v=7e2e0122"></script><script src="scene.js?v=d5a4751a"></script><script src="ivy.js?v=897a3c58"></script><script src="dandelion.js?v=ea4ece18"></script>
+<script src="library.js?v=15f9bc62"></script><script src="ivy-foot.js?v=0b7b6ec8"></script>
+<script>/* зимний снег: с 30 января 2027 не грузится совсем; ?snow=1 показать, ?snow=0 убрать */
+(function(){var s=new URLSearchParams(location.search).get('snow'),d=new Date();if(s==='1'||s!=='0'&&d>=new Date(2026,11,1)&&d<new Date(2027,0,30)){var e=document.createElement('script');e.src="snow.js?v=0c30ef16";document.body.appendChild(e)}})()</script>
 </body>
 </html>

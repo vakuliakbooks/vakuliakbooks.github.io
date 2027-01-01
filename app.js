@@ -23,11 +23,11 @@ if(down)down.addEventListener('click',function(e){var n=[].slice.call(document.q
 addEventListener('resize',onScroll);
 
 // «Где купить»: кнопки языков показывают только выбранное издание
-var tabs=[].slice.call(document.querySelectorAll('.eds button')),eds=tabs.map(function(t){return document.getElementById(t.getAttribute('aria-controls'))});
+[].forEach.call(document.querySelectorAll('.eds'),function(box){var tabs=[].slice.call(box.querySelectorAll('button')),eds=tabs.map(function(t){return document.getElementById(t.getAttribute('aria-controls'))});
 function pick(i,sw){tabs.forEach(function(t,k){t.setAttribute('aria-selected',k===i);t.tabIndex=k===i?0:-1;eds[k].hidden=k!==i;if(sw){eds[k].classList.add('in');eds[k].classList.toggle('sw',k===i&&!calm)}});if(sw)onScroll()}
 tabs.forEach(function(t,i){eds[i].setAttribute('role','tabpanel');eds[i].setAttribute('aria-labelledby',t.id);t.addEventListener('click',function(){pick(i,true)});
   t.addEventListener('keydown',function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();var n=(i+d+tabs.length)%tabs.length;pick(n,true);tabs[n].focus()})});
-if(tabs.length)pick(0);
+if(tabs.length)pick(0)});
 
 // блок под библиотекой показывает выбранную книгу: #buy (первая), #buy2, #buy3
 var buy=document.getElementById('buy'),panes=[].slice.call(document.querySelectorAll('.pane'));
